@@ -1,4 +1,4 @@
-name: Deploy to Vercel Staging
+name: Deploy to Vercel (Devel)
 
 on:
   push:
