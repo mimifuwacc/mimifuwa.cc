@@ -1,0 +1,49 @@
+{
+  "about": {
+    "certifications": [
+      {
+        "title": "Sample Web Design Certificate",
+        "date": "2025"
+      }
+    ],
+    "awards": [
+      {
+        "date": "2025",
+        "title": "Example Project Prize",
+        "description": "架空のコンテスト名を使った表示確認用データです。"
+      }
+    ],
+    "timeline": [
+      {
+        "date": "2024–2025",
+        "title": "Example Design School",
+        "description": "架空の学校名を使ったタイムライン項目です。"
+      },
+      {
+        "date": "2025–2026",
+        "title": "Sample Workshop",
+        "description": "プロフィールの表示確認用に作成した架空の所属先です。"
+      }
+    ]
+  },
+  "links": [
+    {
+      "name": "Example Studio",
+      "url": "https://example.com/studio",
+      "description": "リンクカード表示を確認するための架空のサイトです。"
+    },
+    {
+      "name": "Example Notes",
+      "url": "https://example.com/notes",
+      "description": "リンク一覧の表示確認用のダミー項目です。"
+    }
+  ],
+  "tracks": [
+    {
+      "title": "Sample Track",
+      "artist": "Example Artist",
+      "url": "https://example.com/music",
+      "artworkUrl": "https://placehold.co/640x640/png?text=Sample+Artwork"
+    }
+  ]
+}

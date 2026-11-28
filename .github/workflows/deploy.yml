@@ -32,7 +32,7 @@ jobs:
       CLOUDFLARE_WORKERS_SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CONTENT_REVISION: ${{ inputs.content_ref }}
-      SITE_URL: https://mimifuwa.cc
+      SITE_URL: ${{ vars.SITE_URL }}
     steps:
       - name: Validate production deploy configuration
         run: |
@@ -41,6 +41,7 @@ jobs:
           test -n "$CLOUDFLARE_WORKER_NAME" || { echo "CLOUDFLARE_WORKER_NAME is not configured" >&2; exit 1; }
           test -n "$CLOUDFLARE_WORKERS_SUBDOMAIN" || { echo "CLOUDFLARE_WORKERS_SUBDOMAIN is not configured" >&2; exit 1; }
           test -n "$CONTENT_BUCKET" || { echo "CONTENT_BUCKET is not configured" >&2; exit 1; }
+          test -n "$SITE_URL" || { echo "SITE_URL is not configured" >&2; exit 1; }
 
       - name: Checkout content
         uses: actions/checkout@v7
@@ -49,25 +50,10 @@ jobs:
           ref: ${{ inputs.content_ref }}
           path: content
 
-      - name: Resolve the latest stable site release
-        id: site-release
-        run: |
-          tag="$(curl --fail --silent --show-error https://api.github.com/repos/mimifuwacc/mimifuwa.cc/releases/latest | jq --exit-status --raw-output .tag_name)"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
-
-      - name: Checkout released site
-        uses: actions/checkout@v7
-        with:
-          repository: mimifuwacc/mimifuwa.cc
-          ref: ${{ steps.site-release.outputs.tag }}
-          path: mimifuwa.cc
-          fetch-depth: 0
-
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version-file: mimifuwa.cc/.node-version
+          working-directory: content
           cache: true
           run-install: false
 
@@ -75,10 +61,6 @@ jobs:
         working-directory: content
         env:
           PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@mimifuwacc":{"authToken":"${{ secrets.GITHUB_TOKEN }}"}}}'
-        run: vp install --frozen-lockfile
-
-      - name: Install site dependencies
-        working-directory: mimifuwa.cc
         run: vp install --frozen-lockfile
 
       - name: Restore article OG image cache
@@ -90,27 +72,15 @@ jobs:
             ${{ runner.os }}-og-images-
 
       - name: Publish content assets
-        working-directory: content
         env:
-          CF_BIN: ${{ github.workspace }}/content/node_modules/.bin/cf
-        run: vp run publish
+          CONTENT_DIR: ${{ github.workspace }}/content/articles
+          CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
+        run: vp exec -- mimifuwacc content publish
 
       - name: Deploy SSG site
-        working-directory: mimifuwa.cc
         env:
-          APP_VERSION: v${{ steps.site-release.outputs.version }}
           CONTENT_DIR: ${{ github.workspace }}/content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
           DEPLOY_ENV: release
           OG_IMAGE_CACHE_DIR: ${{ runner.temp }}/og-image-cache
-        run: |
-          env_file="apps/web/.env"
-          trap 'rm -f "$env_file"' EXIT
-          umask 077
-          printf 'CLOUDFLARE_ACCOUNT_ID=%s\n' "$CLOUDFLARE_ACCOUNT_ID" > "$env_file"
-          printf 'CLOUDFLARE_WORKER_NAME=%s\n' "$CLOUDFLARE_WORKER_NAME" >> "$env_file"
-          printf 'CLOUDFLARE_API_TOKEN=%s\n' "$CLOUDFLARE_API_TOKEN" >> "$env_file"
-          printf 'OG_IMAGE_CACHE_DIR=%s\n' "$OG_IMAGE_CACHE_DIR" >> "$env_file"
-          printf 'SITE_URL=%s\n' "$SITE_URL" >> "$env_file"
-          node scripts/set-package-version.ts "${APP_VERSION#v}"
-          vp exec --filter @mimifuwacc/web -- void deploy --platform cloudflare
+        run: vp exec -- mimifuwacc web deploy --platform cloudflare

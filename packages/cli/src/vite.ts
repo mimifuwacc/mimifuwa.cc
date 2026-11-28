@@ -170,7 +170,7 @@ export function mimifuwaccContentEmbeds(
   };
 }
 
-/** Configure Ox Content for `mimifuwacc deploy`. */
+/** Configure Ox Content and publishing metadata for `mimifuwacc publish`. */
 export function mimifuwaccContent(options: MimifuwaccContentOptions): PluginOption[] {
   const plugin: MimifuwaccContentPlugin = {
     ...defineMimifuwaccContentConfig(options),

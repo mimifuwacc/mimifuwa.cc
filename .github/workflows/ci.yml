@@ -15,7 +15,6 @@ jobs:
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version-file: .node-version
           cache: true
           run-install: true
 
@@ -26,5 +25,7 @@ jobs:
       - run: vp run -r check
 
       - run: vp run -r build
+
+      - run: vp exec -- mimifuwacc web build
 
       - run: vp test run --passWithNoTests
