@@ -34,7 +34,7 @@ export default defineConfig({
       "**/.wrangler/**",
       "**/.direnv/**",
       "**/coverage/**",
-      "apps/web/**/*.vue",
+      "packages/web/**/*.vue",
     ],
     rules: {
       "constructor-super": "error",
@@ -182,7 +182,7 @@ export default defineConfig({
       "**/.wrangler/**",
       "**/.direnv/**",
       "**/coverage/**",
-      "apps/web/**/*.vue",
+      "packages/web/**/*.vue",
       "pnpm-lock.yaml",
       "**/*.tsbuildinfo",
     ],
@@ -190,7 +190,7 @@ export default defineConfig({
   // pre-commit (`vp staged`) でステージ済みファイルに対して実行する
   staged: {
     "*.{ts,tsx,js,jsx}": "vp lint --fix",
-    "*.vue": "vp run --filter @mimifuwacc/web fmt",
+    "*.vue": "vp fmt --write",
     "*.{ts,tsx,js,jsx,json,css,md,yml,yaml}": "vp fmt --write",
   },
 });

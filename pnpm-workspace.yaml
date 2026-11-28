@@ -1,9 +1,9 @@
 minimumReleaseAge: 4320
 
 packages:
-  - apps/web
   - packages/cli
-  - packages/preview
+  - packages/sample-content
+  - packages/web
 
 onlyBuiltDependencies:
   - core-js-pure

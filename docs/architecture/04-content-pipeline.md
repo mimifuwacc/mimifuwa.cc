@@ -4,14 +4,14 @@ The source of truth for posts and work entries is the `mimifuwa.cc-content` repo
 
 ## Local preview
 
-The content repository uses the standalone `mimifuwacc` CLI. `mimifuwacc dev` serves the repository's articles in the bundled preview site, and `mimifuwacc build` creates a static build for CI.
+The content repository uses the standalone `mimifuwacc` CLI. `mimifuwacc content dev` serves the repository's articles in the bundled preview site, and `mimifuwacc content build` creates a static build for CI.
 
 ```sh
-mimifuwacc dev
-mimifuwacc build
+mimifuwacc content dev
+mimifuwacc content build
 ```
 
-When developing the site itself, the app uses fictional fixtures from `packages/preview/articles`:
+When developing the site itself, the app uses fictional fixtures bundled at `packages/sample-content/articles`:
 
 ```sh
 vp run dev
@@ -23,7 +23,7 @@ The production site builds its page HTML directly from the Ox Content collection
 
 ## Deployment
 
-- A push to `main` deploys the Worker configured by the `preview` GitHub environment and publishes `packages/preview/articles` to its R2 bucket.
-- A version prerelease tag such as `v5.0.0-dev.0` or `v5.0.0-alpha.0` publishes the CLI under its prerelease GitHub Packages tag, deploys the preview Worker, and publishes `packages/preview/articles`.
+- A push to `main` deploys the Worker configured by the `preview` GitHub environment and publishes `packages/sample-content/articles` to its R2 bucket.
+- A version prerelease tag such as `v5.0.0-dev.0` or `v5.0.0-alpha.0` publishes the CLI under its prerelease GitHub Packages tag, deploys the preview Worker, and publishes the bundled sample articles.
 - A stable version tag such as `v5.0.0` publishes the CLI under GitHub Packages' `latest` tag and deploys production with the `mimifuwa.cc-content` `main` branch as its SSG source.
-- Every merge to `mimifuwa.cc-content` `main` publishes its content revision to R2, then checks out the latest stable site release and rebuilds and deploys production using the merged Markdown and JSON files.
+- Every merge to `mimifuwa.cc-content` `main` publishes its content revision to R2, then rebuilds and deploys production using the CLI's bundled site and the merged Markdown and JSON files.

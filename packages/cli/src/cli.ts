@@ -1,6 +1,8 @@
 #!/usr/bin/env node
+import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { execFileSync, spawn } from "node:child_process";
+import { Command } from "commander";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
@@ -16,37 +18,88 @@ import { mimifuwaccContentOptions, type MimifuwaccContentOptions } from "./confi
 import { createArticleOgHtml, screenshotArticleOgHtml } from "./og-image.js";
 import { mimifuwaccContentEmbeds } from "./vite.js";
 
-const [action = "dev", ...args] = process.argv.slice(2);
-const usage = "Usage: mimifuwacc <dev|build|publish|deploy> [...options]";
-if (action === "--help" || action === "-h" || action === "help") {
-  console.info(usage);
-  process.exit(0);
-}
-if (action !== "dev" && action !== "build" && action !== "publish" && action !== "deploy") {
-  console.error(usage);
-  process.exit(2);
-}
-if (action === "publish" && args.length) {
-  console.error(`publish reads content settings from vite.config.ts\n${usage}`);
-  process.exit(2);
+const cliRoot = dirname(dirname(fileURLToPath(import.meta.url)));
+const packagedWebRoot = join(cliRoot, "web");
+const sourceWebRoot = join(cliRoot, "..", "web");
+const bundledSiteRoot = existsSync(join(sourceWebRoot, "vite.config.ts"))
+  ? sourceWebRoot
+  : packagedWebRoot;
+const program = new Command()
+  .name("mimifuwacc")
+  .description("Develop, build, publish, and deploy mimifuwa.cc content and website")
+  .showHelpAfterError();
+
+const content = program.command("content").description("Work with article content");
+content
+  .command("dev")
+  .description("Preview articles from the current directory")
+  .option("--content <directory>", "Article directory", "articles")
+  .option("--port <port>", "Preview server port", "5173")
+  .action(async (options: { content: string; port: string }) => {
+    const port = Number(options.port);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error("--port must be an integer between 1 and 65535");
+    }
+    await runContentSite({
+      action: "dev",
+      contentDir: resolve(options.content),
+      outputDir: resolve("dist"),
+      port,
+    });
+  });
+content
+  .command("build")
+  .description("Build a static preview of the current articles")
+  .option("--content <directory>", "Article directory", "articles")
+  .option("--output <directory>", "Build output directory", "dist")
+  .action(async (options: { content: string; output: string }) => {
+    await runContentSite({
+      action: "build",
+      contentDir: resolve(options.content),
+      outputDir: resolve(options.output),
+      port: 5173,
+    });
+  });
+content
+  .command("publish")
+  .description("Publish article assets to the configured R2 bucket")
+  .action(publishContent);
+
+const web = program.command("web").description("Work with the bundled mimifuwa.cc website");
+for (const action of ["dev", "build", "deploy"] as const) {
+  web
+    .command(action)
+    .description(
+      action === "dev"
+        ? "Start the website development server"
+        : action === "build"
+          ? "Build the website"
+          : "Build and deploy the website",
+    )
+    .allowUnknownOption()
+    .allowExcessArguments()
+    .argument("[args...]")
+    .action(async () => {
+      const args = process.argv.slice(4);
+      await runPageCommand(action, args[0] === "--" ? args.slice(1) : args, bundledSiteRoot);
+    });
 }
 
 async function publishContent() {
-  const root = process.cwd();
-  const configFile = await findConfigFile(root);
+  const configFile = join(bundledSiteRoot, "vite.config.ts");
   const loaded = await loadConfigFromFile(
     { command: "build", mode: "production" },
     configFile,
     dirname(configFile),
   );
-  if (!loaded) throw new Error(`Could not find vite.config.ts in ${root}`);
+  if (!loaded) throw new Error(`Could not load bundled vite.config.ts from ${bundledSiteRoot}`);
 
   const plugin = flattenPlugins((loaded.config as { plugins?: unknown }).plugins).find(
     (entry) => entry && typeof entry === "object" && mimifuwaccContentOptions in entry,
   );
   if (!plugin || typeof plugin !== "object") {
     throw new Error(
-      "Add mimifuwaccContent({ target, srcDir, collections }) to vite.config.ts before publishing content",
+      `The bundled web app at ${bundledSiteRoot} has no mimifuwaccContent configuration`,
     );
   }
 
@@ -64,8 +117,7 @@ async function publishContent() {
   }
 
   console.info("Building content");
-  const config = loaded.config;
-  const appRoot = resolve(config.root ?? dirname(configFile));
+  const appRoot = bundledSiteRoot;
   const outDir = await mkdtemp(join(tmpdir(), "mimifuwacc-content-"));
   const requireFromApp = createRequire(join(appRoot, "package.json"));
   const oxContentPath = requireFromApp.resolve("@ox-content/vite-plugin");
@@ -181,7 +233,7 @@ function uploadObject(
   file: PayloadFile,
 ) {
   execFileSync(
-    process.env.CF_BIN ?? "cf",
+    process.env.CF_BIN ?? join(cliRoot, "node_modules", ".bin", "cf"),
     [
       "r2",
       "objects",
@@ -196,25 +248,6 @@ function uploadObject(
     ],
     { cwd, env, stdio: "inherit" },
   );
-}
-
-async function findConfigFile(root: string) {
-  const { access } = await import("node:fs/promises");
-  let directory = resolve(root);
-  while (true) {
-    for (const candidate of [join(directory, "vite.config.ts")]) {
-      try {
-        await access(candidate);
-        return candidate;
-      } catch {
-        // Try the next conventional location.
-      }
-    }
-    const parent = dirname(directory);
-    if (parent === directory) break;
-    directory = parent;
-  }
-  throw new Error(`Could not find vite.config.ts from ${root}`);
 }
 
 function flattenPlugins(plugins: unknown): unknown[] {
@@ -304,46 +337,26 @@ function getRevision() {
   return Date.now().toString(16).padStart(7, "0");
 }
 
-if (action === "publish") {
-  await publishContent();
-} else if (action === "deploy") {
-  await runPageCommand(action, args);
-} else {
-  const hasViteConfig = await findConfigFile(process.cwd()).then(
-    () => true,
-    () => false,
-  );
-  if (hasViteConfig) {
-    await runPageCommand(action, args);
-  } else {
-    const readOption = (name: string): string | undefined => {
-      const values = args.flatMap((arg, index) => (arg === name ? [args[index + 1]] : []));
-      if (values.length > 1) throw new Error(`${name} can only be specified once`);
-      const value = values[0];
-      if (values.length === 0) return undefined;
-      if (!value || value.startsWith("--")) throw new Error(`${name} requires a path`);
-      return value;
-    };
-    const unknownOption = args.find(
-      (arg) => arg.startsWith("--") && !["--content", "--output", "--port"].includes(arg),
-    );
-    if (unknownOption) throw new Error(`Unknown option: ${unknownOption}\n${usage}`);
-    const contentDir = resolve(readOption("--content") ?? "articles");
-    const outputDir = resolve(readOption("--output") ?? "dist");
-    const portValue = readOption("--port");
-    const port = portValue === undefined ? 5173 : Number(portValue);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      throw new Error("--port must be an integer between 1 and 65535");
-    }
-    await runContentSite({ action, contentDir, outputDir, port });
-  }
-}
+await program.parseAsync(process.argv);
 
-async function runPageCommand(action: "dev" | "build" | "deploy", args: string[]) {
+async function runPageCommand(action: "dev" | "build" | "deploy", args: string[], cwd: string) {
   const executable = action === "deploy" ? "void" : "vp";
   const commandArgs = action === "deploy" ? ["deploy", ...args] : [action, ...args];
+  const packageManifest = JSON.parse(await readFile(join(cliRoot, "package.json"), "utf8")) as {
+    version?: string;
+  };
+  const binDirectory = join(cliRoot, "node_modules", ".bin");
+  const env = {
+    ...process.env,
+    APP_VERSION:
+      process.env.APP_VERSION ??
+      (packageManifest.version ? `v${packageManifest.version.replace(/^v/, "")}` : "dev"),
+    PATH: `${binDirectory}${process.platform === "win32" ? ";" : ":"}${process.env.PATH ?? ""}`,
+  };
   await new Promise<void>((resolvePromise, rejectPromise) => {
     const child = spawn(executable, commandArgs, {
+      cwd,
+      env,
       stdio: "inherit",
       shell: process.platform === "win32",
     });

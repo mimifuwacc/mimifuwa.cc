@@ -16,8 +16,12 @@ out
 .pnpm-store
 .tanstack
 .void/
+**/.cloudflare/
 .playwright-mcp/
-apps/web/public/ox-content/
+packages/cli/web/
+packages/cli/sample-content/
+packages/web/public/ox-content/
+**/.void-wrangler.jsonc
 
 # turbo
 .turbo

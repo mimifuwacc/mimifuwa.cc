@@ -13,7 +13,7 @@
     "types": ["vite-plus/client", "@vizejs/vite-plugin"],
     "paths": {
       "@/*": ["./src/*"],
-      "@content-data/*": ["../../packages/preview/data/*"]
+      "@content-data/*": ["../sample-content/data/*"]
     },
     "resolveJsonModule": true,
     "isolatedModules": true,
