@@ -119,7 +119,7 @@ jobs:
         if: steps.release-check.outputs.skip != 'true'
         uses: actions/setup-node@v6
         with:
-          node-version-file: .node-version
+          node-version-file: content/.node-version
 
       - name: Install pnpm
         if: steps.release-check.outputs.skip != 'true'
