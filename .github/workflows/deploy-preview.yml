@@ -42,12 +42,14 @@ jobs:
       - name: Set app version
         run: echo "APP_VERSION=$(git describe --tags --abbrev=0)" >> "$GITHUB_ENV"
 
+      # The first Worker deployment provisions its R2 binding and writes
+      # packages/web/.void-wrangler.jsonc, which the content publisher reads.
+      - name: Deploy site
+        run: vp exec -- mimifuwacc web deploy --platform cloudflare
+
       - name: Publish preview content
         env:
           CONTENT_DIR: ${{ github.workspace }}/packages/sample-content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/packages/sample-content/data
           SITE_URL: ${{ vars.SITE_URL }}
         run: vp exec -- mimifuwacc content publish
-
-      - name: Deploy site
-        run: vp exec -- mimifuwacc web deploy --platform cloudflare
