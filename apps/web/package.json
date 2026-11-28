@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "deploy": "void deploy"
+    "deploy": "void deploy --platform cloudflare"
   },
   "dependencies": {
     "@braintree/sanitize-url": "7.1.2",

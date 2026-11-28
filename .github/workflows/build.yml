@@ -43,7 +43,6 @@ jobs:
         uses: voidzero-dev/setup-vp@v1.22.0
         with:
           working-directory: mimifuwa.cc
-          node-version-file: .node-version
           cache: true
           run-install: false
 
@@ -66,5 +65,4 @@ jobs:
         env:
           CONTENT_DIR: ${{ github.workspace }}/content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
-          SITE_URL: https://mimifuwa.cc
         run: vp exec --filter @mimifuwacc/web -- vp build
