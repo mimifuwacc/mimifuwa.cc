@@ -191,6 +191,7 @@ jobs:
           private-key: ${{ secrets.CONTENT_REPO_APP_PRIVATE_KEY }}
           owner: mimifuwacc
           repositories: mimifuwa.cc-content
+          permission-contents: read
           permission-pull-requests: write
 
       - name: Enable auto-merge for content upgrade
@@ -200,7 +201,7 @@ jobs:
           PR_NUMBER: ${{ needs.open-content-upgrade.outputs.pull-request-number }}
           EXPECTED_CONTENT_REF: ${{ needs.open-content-upgrade.outputs.content-ref }}
         run: |
-          current_ref=$(gh pr view "$PR_NUMBER" --json headRefOid --jq '.headRefOid')
+          current_ref=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha')
           if [ "$current_ref" != "$EXPECTED_CONTENT_REF" ]; then
             echo "The upgrade PR changed during preview deployment; a newer release will deploy the latest commit."
             exit 0
