@@ -49,14 +49,14 @@ jobs:
           echo "package_tag=$PACKAGE_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Build CLI package
-        run: vp run --filter @mimifuwacc/cli build
+        run: vp run --filter @mimifuwacc/mimifuwa.cc-cli build
 
       - name: Publish CLI to GitHub Packages
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@mimifuwacc":{"authToken":"${NODE_AUTH_TOKEN}"}}}'
           PACKAGE_TAG: ${{ steps.release.outputs.package_tag }}
-        run: pnpm --filter @mimifuwacc/cli publish --no-git-checks --ignore-scripts --no-provenance --tag "$PACKAGE_TAG"
+        run: pnpm --filter @mimifuwacc/mimifuwa.cc-cli publish --no-git-checks --ignore-scripts --no-provenance --tag "$PACKAGE_TAG"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
@@ -132,7 +132,8 @@ jobs:
         working-directory: content
         env:
           PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@mimifuwacc":{"authToken":"${{ secrets.GITHUB_TOKEN }}"}}}'
-        run: pnpm update --lockfile-only @mimifuwacc/cli
+        run: |
+          pnpm update --lockfile-only @mimifuwacc/mimifuwa.cc-cli
 
       - name: Update site release references
         if: steps.release-check.outputs.skip != 'true'
@@ -152,10 +153,10 @@ jobs:
           path: content
           branch: chore/upgrade-site
           delete-branch: true
-          commit-message: "chore(content): upgrade site to ${{ github.ref_name }}"
-          title: "chore(content): upgrade site to ${{ github.ref_name }}"
+          commit-message: "chore(deps): update dependency @mimifuwacc/mimifuwa.cc-cli to ${{ github.ref_name }}"
+          title: "chore(deps): update dependency @mimifuwacc/mimifuwa.cc-cli to ${{ github.ref_name }}"
           body: |
-            Updates the CLI lockfile, reusable deployment workflow, and shared Terraform module to the `mimifuwa.cc` release `${{ github.ref_name }}`.
+            Updates the `@mimifuwacc/mimifuwa.cc-cli` dependency, reusable deployment workflow, and shared Terraform module to the `mimifuwa.cc` release `${{ github.ref_name }}`.
 
             The updated content is deployed to the shared preview environment before auto-merge is enabled.
           add-paths: |
