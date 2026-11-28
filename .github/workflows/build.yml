@@ -11,10 +11,6 @@ on:
         description: Git ref of the content to build
         required: true
         type: string
-      site_ref:
-        description: Git ref of this site repository
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -31,28 +27,12 @@ jobs:
           ref: ${{ inputs.content_ref }}
           path: content
 
-      - name: Checkout site
-        uses: actions/checkout@v7
-        with:
-          repository: mimifuwacc/mimifuwa.cc
-          ref: ${{ inputs.site_ref }}
-          path: mimifuwa.cc
-          fetch-depth: 0
-
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          working-directory: mimifuwa.cc
+          working-directory: content
           cache: true
           run-install: false
-
-      - name: Install site dependencies
-        working-directory: mimifuwa.cc
-        run: vp install --frozen-lockfile
-
-      - name: Build site CLI
-        working-directory: mimifuwa.cc
-        run: vp run --filter @mimifuwacc/mimifuwa.cc-cli build
 
       - name: Install content dependencies
         working-directory: content
@@ -62,11 +42,4 @@ jobs:
 
       - name: Build content
         working-directory: content
-        run: vp exec -- mimifuwacc build
-
-      - name: Build site with content
-        working-directory: mimifuwa.cc/apps/web
-        env:
-          CONTENT_DIR: ${{ github.workspace }}/content/articles
-          CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
-        run: vp exec -- mimifuwacc build
+        run: vp exec -- mimifuwacc content build

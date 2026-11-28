@@ -14,13 +14,28 @@
   "type": "module",
   "files": [
     "dist",
-    "site"
+    "site",
+    "web",
+    "sample-content",
+    "scripts"
   ],
   "dependencies": {
+    "@braintree/sanitize-url": "7.1.2",
+    "commander": "15.1.0",
+    "@iconify-prerendered/vue-fa-brands": "^0.28.1722793346",
+    "@lucide/vue": "^1.61.0",
     "@ox-content/vite-plugin": "3.10.0",
+    "@vizejs/vite-plugin": "0.627.0",
+    "@void/vue": "1.11.0",
     "@fontsource-variable/noto-sans-jp": "^5.3.1",
     "@fontsource-variable/noto-sans-mono": "^5.3.0",
-    "vite": "catalog:"
+    "@vue/compiler-sfc": "3.6.0-rc.16",
+    "cf": "1.0.0-rc.5",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "vize": "0.797.0",
+    "void": "1.11.0",
+    "vue": "3.6.0-rc.16"
   },
   "bin": {
     "mimifuwacc": "./dist/cli.js"
@@ -36,16 +51,13 @@
     }
   },
   "scripts": {
-    "build": "tsrs -p tsconfig.json",
+    "build": "tsrs -p tsconfig.json && node scripts/bundle-web.ts",
+    "postinstall": "node scripts/postinstall.ts",
     "prepack": "pnpm run build"
   },
   "devDependencies": {
     "@types/node": "^24.13.2",
     "tsrs": "catalog:"
-  },
-  "peerDependencies": {
-    "@ox-content/vite-plugin": "3.10.0",
-    "vite": "*"
   },
   "engines": {
     "node": ">=24.21.0"

@@ -32,9 +32,6 @@ jobs:
           cache: true
           run-install: true
 
-      - name: Build content CLI
-        run: vp run --filter @mimifuwacc/mimifuwa.cc-cli build
-
       - name: Validate preview deployment configuration
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "CLOUDFLARE_API_TOKEN is not configured" >&2; exit 1; }
@@ -42,24 +39,15 @@ jobs:
           test -n "$CLOUDFLARE_WORKER_NAME" || { echo "CLOUDFLARE_WORKER_NAME is not configured" >&2; exit 1; }
           test -n "$SITE_URL" || { echo "SITE_URL is not configured" >&2; exit 1; }
 
-      - name: Set package versions from the latest tag
-        run: vp node scripts/set-package-version.ts "$(git describe --tags --abbrev=0)"
-
-      - name: Deploy Vue site to Void
-        working-directory: apps/web
-        run: |
-          env_file=".env"
-          trap 'rm -f "$env_file"' EXIT
-          umask 077
-          printf 'SITE_URL=%s\n' "$SITE_URL" > "$env_file"
-          printf 'CLOUDFLARE_WORKER_NAME=%s\n' "$CLOUDFLARE_WORKER_NAME" >> "$env_file"
-          vp exec -- mimifuwacc deploy --platform cloudflare
+      - name: Set app version
+        run: echo "APP_VERSION=$(git describe --tags --abbrev=0)" >> "$GITHUB_ENV"
 
       - name: Publish preview content
-        working-directory: apps/web
         env:
-          CONTENT_DIR: ${{ github.workspace }}/packages/preview/articles
-          CONTENT_DATA_DIR: ${{ github.workspace }}/packages/preview/data
-          CF_BIN: ${{ github.workspace }}/node_modules/.bin/cf
+          CONTENT_DIR: ${{ github.workspace }}/packages/sample-content/articles
+          CONTENT_DATA_DIR: ${{ github.workspace }}/packages/sample-content/data
           SITE_URL: ${{ vars.SITE_URL }}
-        run: vp exec -- mimifuwacc publish
+        run: vp exec -- mimifuwacc content publish
+
+      - name: Deploy site
+        run: vp exec -- mimifuwacc web deploy --platform cloudflare

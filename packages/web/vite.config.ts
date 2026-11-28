@@ -1,7 +1,7 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { mimifuwaccContent } from "../../packages/cli/src/vite";
+import { mimifuwaccContent } from "../cli/dist/vite.js";
 import { defineConfig } from "@vizejs/vite-plugin/vite-plus";
 import { voidVue } from "@void/vue/plugin";
 import { voidPlugin } from "void";
@@ -19,9 +19,9 @@ const appVersion = (() => {
     return "dev";
   }
 })();
-const contentDir = process.env.CONTENT_DIR ?? resolve(appDir, "../../packages/preview/articles");
-const contentDataDir =
-  process.env.CONTENT_DATA_DIR ?? resolve(appDir, "../../packages/preview/data");
+const sampleContentDir = resolve(appDir, "../sample-content");
+const contentDir = process.env.CONTENT_DIR ?? resolve(sampleContentDir, "articles");
+const contentDataDir = process.env.CONTENT_DATA_DIR ?? resolve(sampleContentDir, "data");
 const config = {
   define: {
     __DEPLOY_ENV__: JSON.stringify(process.env.DEPLOY_ENV ?? "local"),

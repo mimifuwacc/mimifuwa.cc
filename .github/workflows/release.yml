@@ -141,9 +141,9 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           git mv .github/workflows/publish-content.yml .github/workflows/deploy-content.yml
+          sed -i '/^[[:space:]]*site_ref:/d' .github/workflows/build-content.yml
           sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/deploy.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/deploy.yml@${RELEASE_TAG}|" .github/workflows/deploy-content.yml
           sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/build.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/build.yml@${RELEASE_TAG}|" .github/workflows/build-content.yml
-          sed -i "s|site_ref: .*|site_ref: ${RELEASE_TAG}|" .github/workflows/build-content.yml
           sed -i "s|mimifuwacc/mimifuwa.cc.git//infra/terraform/modules/github-environment?ref=[^\"]*|mimifuwacc/mimifuwa.cc.git//infra/terraform/modules/github-environment?ref=${RELEASE_TAG}|" infra/terraform/main.tf
 
       - name: Open upgrade pull request
