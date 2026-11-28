@@ -32,7 +32,7 @@ jobs:
       CLOUDFLARE_WORKERS_SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CONTENT_REVISION: ${{ inputs.content_ref }}
-      SITE_URL: https://mimifuwa.cc
+      SITE_URL: ${{ vars.SITE_URL }}
     steps:
       - name: Validate production deploy configuration
         run: |
@@ -41,6 +41,7 @@ jobs:
           test -n "$CLOUDFLARE_WORKER_NAME" || { echo "CLOUDFLARE_WORKER_NAME is not configured" >&2; exit 1; }
           test -n "$CLOUDFLARE_WORKERS_SUBDOMAIN" || { echo "CLOUDFLARE_WORKERS_SUBDOMAIN is not configured" >&2; exit 1; }
           test -n "$CONTENT_BUCKET" || { echo "CONTENT_BUCKET is not configured" >&2; exit 1; }
+          test -n "$SITE_URL" || { echo "SITE_URL is not configured" >&2; exit 1; }
 
       - name: Checkout content
         uses: actions/checkout@v7
@@ -67,7 +68,7 @@ jobs:
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version-file: mimifuwa.cc/.node-version
+          working-directory: mimifuwa.cc
           cache: true
           run-install: false
 
@@ -112,5 +113,5 @@ jobs:
           printf 'CLOUDFLARE_API_TOKEN=%s\n' "$CLOUDFLARE_API_TOKEN" >> "$env_file"
           printf 'OG_IMAGE_CACHE_DIR=%s\n' "$OG_IMAGE_CACHE_DIR" >> "$env_file"
           printf 'SITE_URL=%s\n' "$SITE_URL" >> "$env_file"
-          node scripts/set-package-version.ts "${APP_VERSION#v}"
-          vp exec --filter @mimifuwacc/web -- void deploy --platform cloudflare
+          vp node scripts/set-package-version.ts "${APP_VERSION#v}"
+          vp run --filter @mimifuwacc/web deploy

@@ -29,7 +29,6 @@ jobs:
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version-file: .node-version
           cache: true
           run-install: true
 
@@ -44,7 +43,7 @@ jobs:
           test -n "$SITE_URL" || { echo "SITE_URL is not configured" >&2; exit 1; }
 
       - name: Set package versions from the latest tag
-        run: node scripts/set-package-version.ts "$(git describe --tags --abbrev=0)"
+        run: vp node scripts/set-package-version.ts "$(git describe --tags --abbrev=0)"
 
       - name: Deploy Vue site to Void
         run: |
@@ -53,10 +52,10 @@ jobs:
           umask 077
           printf 'SITE_URL=%s\n' "$SITE_URL" > "$env_file"
           printf 'CLOUDFLARE_WORKER_NAME=%s\n' "$CLOUDFLARE_WORKER_NAME" >> "$env_file"
-          vp exec --filter @mimifuwacc/web -- void deploy --platform cloudflare
+          vp run --filter @mimifuwacc/web deploy
 
       - name: Publish preview content
         env:
           CONTENT_DIR: ${{ github.workspace }}/packages/content-preview/articles
           CF_BIN: ${{ github.workspace }}/node_modules/.bin/cf
-        run: node packages/cli/dist/cli.js deploy
+        run: vp node packages/cli/dist/cli.js deploy
