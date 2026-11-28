@@ -14,7 +14,8 @@ repository so each repository owns its own deployment settings.
 | Cloudflare API token                            | GitHub environment secret; export as `CLOUDFLARE_API_TOKEN` for Terraform |
 
 Void declares and deploys Worker code, bindings, and generated static assets in
-`apps/web/void.config.ts`. This Terraform root does not manage Worker scripts.
+`packages/web/void.config.ts`. This Terraform root does not manage
+Worker scripts.
 
 ## Adopt existing settings
 
