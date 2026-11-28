@@ -60,7 +60,7 @@ importers:
         specifier: 3.6.0-rc.16
         version: 3.6.0-rc.16(typescript@7.0.2)
     devDependencies:
-      '@mimifuwacc/cli':
+      '@mimifuwacc/mimifuwa.cc-cli':
         specifier: workspace:*
         version: link:../../packages/cli
       '@vue/compiler-sfc':

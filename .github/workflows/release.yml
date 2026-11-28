@@ -49,14 +49,14 @@ jobs:
           echo "package_tag=$PACKAGE_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Build CLI package
-        run: vp run --filter @mimifuwacc/cli build
+        run: vp run --filter @mimifuwacc/mimifuwa.cc-cli build
 
       - name: Publish CLI to GitHub Packages
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@mimifuwacc":{"authToken":"${NODE_AUTH_TOKEN}"}}}'
           PACKAGE_TAG: ${{ steps.release.outputs.package_tag }}
-        run: pnpm --filter @mimifuwacc/cli publish --no-git-checks --ignore-scripts --no-provenance --tag "$PACKAGE_TAG"
+        run: pnpm --filter @mimifuwacc/mimifuwa.cc-cli publish --no-git-checks --ignore-scripts --no-provenance --tag "$PACKAGE_TAG"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
@@ -132,7 +132,13 @@ jobs:
         working-directory: content
         env:
           PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@mimifuwacc":{"authToken":"${{ secrets.GITHUB_TOKEN }}"}}}'
-        run: pnpm update --lockfile-only @mimifuwacc/cli
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          PACKAGE_VERSION="${RELEASE_TAG#v}"
+          sed -i 's|@mimifuwacc/cli|@mimifuwacc/mimifuwa.cc-cli|g' \
+            package.json pnpm-workspace.yaml README.md vite.config.ts .github/workflows/validate-content.yml
+          sed -i "s|@mimifuwacc/mimifuwa.cc-cli@[^\" ]*|@mimifuwacc/mimifuwa.cc-cli@${PACKAGE_VERSION}|" pnpm-workspace.yaml
+          pnpm update --lockfile-only @mimifuwacc/mimifuwa.cc-cli
 
       - name: Update site release references
         if: steps.release-check.outputs.skip != 'true'
@@ -155,10 +161,15 @@ jobs:
           commit-message: "chore(content): upgrade site to ${{ github.ref_name }}"
           title: "chore(content): upgrade site to ${{ github.ref_name }}"
           body: |
-            Updates the CLI lockfile, reusable deployment workflow, and shared Terraform module to the `mimifuwa.cc` release `${{ github.ref_name }}`.
+            Updates the CLI dependency, content tooling references, reusable deployment workflow, and shared Terraform module to the `mimifuwa.cc` release `${{ github.ref_name }}`.
 
             The updated content is deployed to the shared preview environment before auto-merge is enabled.
           add-paths: |
+            .github/workflows/validate-content.yml
+            README.md
+            package.json
+            pnpm-workspace.yaml
+            vite.config.ts
             .github/workflows/publish-content.yml
             infra/terraform/main.tf
             pnpm-lock.yaml
