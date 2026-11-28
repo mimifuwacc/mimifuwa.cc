@@ -71,7 +71,7 @@ jobs:
           test "$SITE_URL" = "https://preview.mimifuwa.cc" || { echo "Preview deployment must use https://preview.mimifuwa.cc" >&2; exit 1; }
 
       - name: Build CLI
-        run: vp run --filter @mimifuwacc/cli build
+        run: vp run --filter @mimifuwacc/mimifuwa.cc-cli build
 
       - name: Deploy preview site with PR content
         env:

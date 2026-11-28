@@ -34,7 +34,7 @@ jobs:
           run-install: true
 
       - name: Build content CLI
-        run: vp exec --filter @mimifuwacc/cli -- pnpm run build
+        run: vp exec --filter @mimifuwacc/mimifuwa.cc-cli -- pnpm run build
 
       - name: Validate preview deployment configuration
         run: |
