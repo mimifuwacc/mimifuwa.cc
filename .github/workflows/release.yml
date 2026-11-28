@@ -125,7 +125,7 @@ jobs:
         if: steps.release-check.outputs.skip != 'true'
         uses: pnpm/action-setup@v6
         with:
-          version: 11.10.0
+          version: 11.29.0
 
       - name: Update CLI dependency lockfile
         if: steps.release-check.outputs.skip != 'true'
