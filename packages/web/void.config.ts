@@ -14,6 +14,7 @@ const localWorkerName = "local";
 
 export default defineConfig({
   cloudflare: { name: workerName ?? localWorkerName, workers_dev: true },
+  routing: { isr: false },
   inference: {
     appType: "void",
     build: "vp build",
