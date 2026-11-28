@@ -33,7 +33,7 @@ jobs:
           run-install: true
 
       - name: Build content CLI
-        run: vp exec --filter @mimifuwacc/mimifuwa.cc-cli -- pnpm run build
+        run: vp run --filter @mimifuwacc/mimifuwa.cc-cli build
 
       - name: Validate preview deployment configuration
         run: |
@@ -46,16 +46,20 @@ jobs:
         run: vp node scripts/set-package-version.ts "$(git describe --tags --abbrev=0)"
 
       - name: Deploy Vue site to Void
+        working-directory: apps/web
         run: |
-          env_file="apps/web/.env"
+          env_file=".env"
           trap 'rm -f "$env_file"' EXIT
           umask 077
           printf 'SITE_URL=%s\n' "$SITE_URL" > "$env_file"
           printf 'CLOUDFLARE_WORKER_NAME=%s\n' "$CLOUDFLARE_WORKER_NAME" >> "$env_file"
-          vp run --filter @mimifuwacc/web deploy
+          vp exec -- mimifuwacc deploy --platform cloudflare
 
       - name: Publish preview content
+        working-directory: apps/web
         env:
-          CONTENT_DIR: ${{ github.workspace }}/packages/content-preview/articles
+          CONTENT_DIR: ${{ github.workspace }}/packages/preview/articles
+          CONTENT_DATA_DIR: ${{ github.workspace }}/packages/preview/data
           CF_BIN: ${{ github.workspace }}/node_modules/.bin/cf
-        run: vp node packages/cli/dist/cli.js deploy
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: vp exec -- mimifuwacc publish

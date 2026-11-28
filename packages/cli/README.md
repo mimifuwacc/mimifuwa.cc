@@ -1,18 +1,64 @@
 # @mimifuwacc/mimifuwa.cc-cli
 
-Vite plugin and CLI for processing and publishing Mimifuwacc's Ox Content articles.
+Standalone commands for developing, building, publishing content assets, and
+deploying a site that uses Ox Content.
 
-## Vite configuration
+## Install from the repository
 
-Install `@mimifuwacc/mimifuwa.cc-cli` and `@ox-content/vite-plugin` as development dependencies, then configure the content source in `vite.config.ts`:
-
-Install the latest CLI source from this repository with pnpm:
+The repository is public, so pnpm can install the CLI directly from GitHub:
 
 ```sh
 pnpm add -D 'github:mimifuwacc/mimifuwa.cc#main&path:/packages/cli'
 ```
 
-The lockfile records the resolved commit from `main`; run `pnpm update @mimifuwacc/mimifuwa.cc-cli` to move to a newer commit. The repository is public, so this works locally and in GitHub Actions without registry credentials.
+The lockfile records the commit. Run `pnpm update @mimifuwacc/mimifuwa.cc-cli`
+to update it.
+
+## Content repository commands
+
+Run these commands from a content repository with `articles/posts/` and
+`articles/works/`:
+
+```sh
+mimifuwacc dev
+mimifuwacc build
+```
+
+`dev` serves the current repository's Markdown through the bundled preview
+site. Changes to articles reload the page. `build` creates a static preview in
+`dist/`; Cloudflare Browser Rendering credentials enable article OG image
+generation. Set `OG_IMAGE_CACHE_DIR` to reuse generated images between builds.
+Neither command needs the site's Vite project.
+
+## Site project commands
+
+Run commands from the site project directory, which contains `vite.config.ts`.
+In this repository, `vp run --filter @mimifuwacc/mimifuwa.cc-cli build` builds
+the workspace CLI first; the root `vp run dev` command does this automatically.
+
+```sh
+mimifuwacc dev
+mimifuwacc build
+mimifuwacc publish
+mimifuwacc deploy --platform cloudflare
+```
+
+`dev` and `build` invoke Vite+ for the site. By default, the site reads its
+fictional sample content from `packages/preview`; set `CONTENT_DIR` and
+`CONTENT_DATA_DIR` to use another source.
+
+`publish` reads the `mimifuwaccContent` configuration in `vite.config.ts`,
+collects embedded media and remote Open Graph image URLs, uploads those assets
+to the configured `STORAGE` R2 bucket, then updates the active revision pointer.
+It requires `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and access to the
+Cloudflare `cf` CLI. It does not build or deploy the pages.
+
+`deploy` passes its arguments to Void's `void deploy` command. It deploys the
+site pages and Worker; it does not publish content assets.
+
+## Content and deployment configuration
+
+Configure the Ox Content source in `vite.config.ts`:
 
 ```ts
 import { mimifuwaccContent } from "@mimifuwacc/mimifuwa.cc-cli/vite";
@@ -31,29 +77,7 @@ export default defineConfig({
 });
 ```
 
-The plugin defines the Markdown source and collections. Structured site data such as the profile, Links, and On Repeat entries lives in `data/site-content.json` and is compiled into the site during SSG.
-
-## Local development and build
-
-Run the CLI from a content repository that has `articles/posts/` and `articles/works/`:
-
-```sh
-mimifuwacc dev
-mimifuwacc build
-```
-
-`dev` starts the CLI's bundled preview site and reads Markdown from the current repository. Saving a Markdown file reloads the article data and refreshes the page. Open an article and use its **OG image preview** link, or visit `/__og/posts/<slug>.html` or `/__og/works/<slug>.html` directly to inspect the OG HTML locally. Local preview needs no Cloudflare credentials. `build` writes a static site and its article OG PNGs to `dist/`; set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` to render images with Browser Run. Set `OG_IMAGE_CACHE_DIR` to reuse unchanged screenshots between builds. `preview` remains an alias for `dev`.
-
-The `mimifuwa.cc` Vite development server also watches its configured `CONTENT_DIR`; Markdown changes trigger a browser reload there as well. It serves the same OG HTML preview under `/__og/posts/<slug>.html` and `/__og/works/<slug>.html`.
-
-## Publish content
-
-Deploy the site first so its resolved `STORAGE` bucket configuration is available. Then run from the site workspace, setting `CONTENT_DIR` to the desired articles directory:
-
-```sh
-CONTENT_DIR=packages/content-preview/articles vp exec --filter @mimifuwacc/mimifuwa.cc-cli -- mimifuwacc deploy
-```
-
-The CLI loads Ox Content to collect embedded media and remote Open Graph image URLs, uploads those assets and an image allowlist under a revision key with Cloudflare's `cf` CLI, then updates the active revision in R2. It does not upload article JSON or site data because those are compiled into static pages. It does not deploy the website. In this workspace, `cf` is installed with the other dependencies through Vite+. `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` must be available in the environment; the token needs permission to write R2 objects.
-
-The `mimifuwa.cc` repository deploys a preview from `main`. A version tag publishes the CLI to GitHub Packages and creates a GitHub Release. It also opens a content upgrade pull request; after the preview succeeds, GitHub enables auto-merge. Merging content into `mimifuwa.cc-content`'s `main` calls the reusable deployment workflow in `mimifuwa.cc`, which publishes the content and rebuilds and deploys production using the latest stable site release.
+The content repository's CI runs `mimifuwacc build`. Its deployment workflow
+checks out the site release and invokes `mimifuwacc publish` followed by
+`mimifuwacc deploy`. The site repository uses `packages/preview` as fictional
+content for local development and preview deployments.

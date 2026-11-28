@@ -1,7 +1,7 @@
 {
   "name": "@mimifuwacc/mimifuwa.cc-cli",
   "version": "5.0.0-dev.0",
-  "description": "Vite plugin and CLI for publishing mimifuwa.cc content",
+  "description": "Vite plugin and CLI for developing, building, and deploying web pages",
   "license": "MIT",
   "repository": {
     "type": "git",
