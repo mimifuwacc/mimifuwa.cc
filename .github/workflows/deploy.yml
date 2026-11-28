@@ -82,6 +82,10 @@ jobs:
         working-directory: mimifuwa.cc
         run: vp install --frozen-lockfile
 
+      - name: Build site CLI
+        working-directory: mimifuwa.cc
+        run: vp run --filter @mimifuwacc/mimifuwa.cc-cli build
+
       - name: Restore article OG image cache
         uses: actions/cache@v4
         with:
@@ -91,13 +95,15 @@ jobs:
             ${{ runner.os }}-og-images-
 
       - name: Publish content assets
-        working-directory: content
+        working-directory: mimifuwa.cc/apps/web
         env:
-          CF_BIN: ${{ github.workspace }}/content/node_modules/.bin/cf
-        run: vp run publish
+          CONTENT_DIR: ${{ github.workspace }}/content/articles
+          CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
+          CF_BIN: ${{ github.workspace }}/mimifuwa.cc/node_modules/.bin/cf
+        run: vp exec -- mimifuwacc publish
 
       - name: Deploy SSG site
-        working-directory: mimifuwa.cc
+        working-directory: mimifuwa.cc/apps/web
         env:
           APP_VERSION: v${{ steps.site-release.outputs.version }}
           CONTENT_DIR: ${{ github.workspace }}/content/articles
@@ -105,7 +111,7 @@ jobs:
           DEPLOY_ENV: release
           OG_IMAGE_CACHE_DIR: ${{ runner.temp }}/og-image-cache
         run: |
-          env_file="apps/web/.env"
+          env_file=".env"
           trap 'rm -f "$env_file"' EXIT
           umask 077
           printf 'CLOUDFLARE_ACCOUNT_ID=%s\n' "$CLOUDFLARE_ACCOUNT_ID" > "$env_file"
@@ -114,4 +120,4 @@ jobs:
           printf 'OG_IMAGE_CACHE_DIR=%s\n' "$OG_IMAGE_CACHE_DIR" >> "$env_file"
           printf 'SITE_URL=%s\n' "$SITE_URL" >> "$env_file"
           vp node scripts/set-package-version.ts "${APP_VERSION#v}"
-          vp run --filter @mimifuwacc/web deploy
+          vp exec -- mimifuwacc deploy --platform cloudflare

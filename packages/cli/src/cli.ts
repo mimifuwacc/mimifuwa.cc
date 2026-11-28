@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
@@ -16,48 +16,22 @@ import { mimifuwaccContentOptions, type MimifuwaccContentOptions } from "./confi
 import { createArticleOgHtml, screenshotArticleOgHtml } from "./og-image.js";
 import { mimifuwaccContentEmbeds } from "./vite.js";
 
-type Action = "dev" | "build" | "deploy";
-const [requestedAction = "dev", ...args] = process.argv.slice(2);
-const action: Action | "help" =
-  requestedAction === "preview"
-    ? "dev"
-    : requestedAction === "--help" || requestedAction === "-h"
-      ? "help"
-      : (requestedAction as Action);
-const usage =
-  "Usage: mimifuwacc <dev|build|deploy> [--content directory] [--output directory] [--port number]";
-
-if (action === "help") {
+const [action = "dev", ...args] = process.argv.slice(2);
+const usage = "Usage: mimifuwacc <dev|build|publish|deploy> [...options]";
+if (action === "--help" || action === "-h" || action === "help") {
   console.info(usage);
   process.exit(0);
 }
-if (action !== "dev" && action !== "build" && action !== "deploy") {
+if (action !== "dev" && action !== "build" && action !== "publish" && action !== "deploy") {
   console.error(usage);
   process.exit(2);
 }
-const readOption = (name: string): string | undefined => {
-  const values = args.flatMap((arg, index) => (arg === name ? [args[index + 1]] : []));
-  if (values.length > 1) {
-    console.error(`${name} can only be specified once`);
-    process.exit(2);
-  }
-  const value = values[0];
-  if (values.length === 0) return undefined;
-  if (!value || value.startsWith("--")) {
-    console.error(`${name} requires a directory path`);
-    process.exit(2);
-  }
-  return value;
-};
-
-for (const arg of args) {
-  if (arg.startsWith("--") && arg !== "--content" && arg !== "--output" && arg !== "--port") {
-    console.error(`Unknown option: ${arg}\n${usage}`);
-    process.exit(2);
-  }
+if (action === "publish" && args.length) {
+  console.error(`publish reads content settings from vite.config.ts\n${usage}`);
+  process.exit(2);
 }
 
-async function deploy() {
+async function publishContent() {
   const root = process.cwd();
   const configFile = await findConfigFile(root);
   const loaded = await loadConfigFromFile(
@@ -72,7 +46,7 @@ async function deploy() {
   );
   if (!plugin || typeof plugin !== "object") {
     throw new Error(
-      "Add mimifuwaccContent({ target, srcDir, collections }) to vite.config.ts before deploying",
+      "Add mimifuwaccContent({ target, srcDir, collections }) to vite.config.ts before publishing content",
     );
   }
 
@@ -228,10 +202,7 @@ async function findConfigFile(root: string) {
   const { access } = await import("node:fs/promises");
   let directory = resolve(root);
   while (true) {
-    for (const candidate of [
-      join(directory, "apps/web/vite.config.ts"),
-      join(directory, "vite.config.ts"),
-    ]) {
+    for (const candidate of [join(directory, "vite.config.ts")]) {
       try {
         await access(candidate);
         return candidate;
@@ -333,21 +304,62 @@ function getRevision() {
   return Date.now().toString(16).padStart(7, "0");
 }
 
-if (action === "deploy") {
-  if (args.length) {
-    console.error(`deploy reads its content and target from vite.config.ts\n${usage}`);
-    process.exit(2);
-  }
-  await deploy();
+if (action === "publish") {
+  await publishContent();
+} else if (action === "deploy") {
+  await runPageCommand(action, args);
 } else {
-  const contentDir = resolve(readOption("--content") ?? "articles");
-  const outputDir = resolve(readOption("--output") ?? "dist");
-  const portValue = readOption("--port");
-  const port = portValue === undefined ? 5173 : Number(portValue);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error("--port must be an integer between 1 and 65535");
+  const hasViteConfig = await findConfigFile(process.cwd()).then(
+    () => true,
+    () => false,
+  );
+  if (hasViteConfig) {
+    await runPageCommand(action, args);
+  } else {
+    const readOption = (name: string): string | undefined => {
+      const values = args.flatMap((arg, index) => (arg === name ? [args[index + 1]] : []));
+      if (values.length > 1) throw new Error(`${name} can only be specified once`);
+      const value = values[0];
+      if (values.length === 0) return undefined;
+      if (!value || value.startsWith("--")) throw new Error(`${name} requires a path`);
+      return value;
+    };
+    const unknownOption = args.find(
+      (arg) => arg.startsWith("--") && !["--content", "--output", "--port"].includes(arg),
+    );
+    if (unknownOption) throw new Error(`Unknown option: ${unknownOption}\n${usage}`);
+    const contentDir = resolve(readOption("--content") ?? "articles");
+    const outputDir = resolve(readOption("--output") ?? "dist");
+    const portValue = readOption("--port");
+    const port = portValue === undefined ? 5173 : Number(portValue);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new Error("--port must be an integer between 1 and 65535");
+    }
+    await runContentSite({ action, contentDir, outputDir, port });
   }
-  await runContentSite({ action, contentDir, outputDir, port });
+}
+
+async function runPageCommand(action: "dev" | "build" | "deploy", args: string[]) {
+  const executable = action === "deploy" ? "void" : "vp";
+  const commandArgs = action === "deploy" ? ["deploy", ...args] : [action, ...args];
+  await new Promise<void>((resolvePromise, rejectPromise) => {
+    const child = spawn(executable, commandArgs, {
+      stdio: "inherit",
+      shell: process.platform === "win32",
+    });
+    child.once("error", (error) => {
+      rejectPromise(
+        new Error(`Could not run ${executable}; make sure it is available in this project.`, {
+          cause: error,
+        }),
+      );
+    });
+    child.once("exit", (code, signal) => {
+      if (code === 0 || signal === "SIGINT" || signal === "SIGTERM") resolvePromise();
+      else
+        rejectPromise(new Error(`${executable} ${commandArgs.join(" ")} exited with code ${code}`));
+    });
+  });
 }
 
 interface SiteEntry {

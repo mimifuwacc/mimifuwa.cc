@@ -4,8 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vp dev",
-    "deploy": "void deploy --platform cloudflare"
+    "dev": "mimifuwacc dev",
+    "build": "mimifuwacc build",
+    "publish": "mimifuwacc publish",
+    "deploy": "mimifuwacc deploy --platform cloudflare"
   },
   "dependencies": {
     "@braintree/sanitize-url": "7.1.2",

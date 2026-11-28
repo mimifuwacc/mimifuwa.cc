@@ -19,10 +19,9 @@ const appVersion = (() => {
     return "dev";
   }
 })();
-const contentDir =
-  process.env.CONTENT_DIR ?? resolve(appDir, "../../packages/content-preview/articles");
+const contentDir = process.env.CONTENT_DIR ?? resolve(appDir, "../../packages/preview/articles");
 const contentDataDir =
-  process.env.CONTENT_DATA_DIR ?? resolve(appDir, "../../packages/content-preview/data");
+  process.env.CONTENT_DATA_DIR ?? resolve(appDir, "../../packages/preview/data");
 const config = {
   define: {
     __DEPLOY_ENV__: JSON.stringify(process.env.DEPLOY_ENV ?? "local"),

@@ -2,7 +2,7 @@
 
 Void builds the shared site layout, post and work indexes, and each article detail page as static HTML from Ox Content collections. Runtime routes only serve embedded content assets from R2 and proxy allowlisted Open Graph images; page and article data is included in the static build.
 
-Local development uses `packages/content-preview/articles` and serves the articles directly from the Vite dev server. A merge to `main` deploys a preview from that content and publishes it to the preview Worker. Production content is managed by the `mimifuwa.cc-content` repository.
+Local development uses fictional articles and site data from `packages/preview`. A merge to `main` deploys a preview from those fixtures and publishes its assets to the preview Worker. Production content is managed by the `mimifuwa.cc-content` repository.
 
 Version tags publish the CLI package to GitHub Packages and create a GitHub Release; they do not deploy the site. The content repository calls this repository's reusable production deployment workflow when its `main` branch changes. That workflow publishes content assets and builds and deploys the production site from the latest stable site release. The Worker name is supplied as `CLOUDFLARE_WORKER_NAME` by each GitHub deployment environment; locally, the Void config uses a generic name. The preview name and custom domain are managed by Terraform. Production settings belong to the content repository.
 
@@ -20,6 +20,7 @@ Void checks existing KV namespaces while provisioning the Worker, and content is
 ```sh
 vp run dev
 vp run --filter @mimifuwacc/web build
+vp run --filter @mimifuwacc/web publish
 vp run --filter @mimifuwacc/web deploy
 ```
 

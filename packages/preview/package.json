@@ -1,0 +1,6 @@
+{
+  "name": "@mimifuwacc/preview",
+  "private": true,
+  "type": "module",
+  "description": "Fictional content fixtures for site preview and local development."
+}

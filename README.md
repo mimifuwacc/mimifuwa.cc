@@ -15,15 +15,15 @@ vp install
 vp run dev
 ```
 
-Local development uses sample articles from `packages/content-preview/articles`.
+Local development uses fictional articles and site data from `packages/preview`.
 To use a different directory of Markdown files, set `CONTENT_DIR`:
 
 ```sh
-CONTENT_DIR=/path/to/articles vp run dev
+CONTENT_DIR=/path/to/articles vp run --filter @mimifuwacc/web dev
 ```
 
-To start the site from the `mimifuwa.cc-content` CLI, run
-`mimifuwacc dev --content articles`. See [content development](./packages/cli/README.md)
+In `mimifuwa.cc-content`, run `mimifuwacc dev` to preview articles and
+`mimifuwacc build` to build them. See [CLI documentation](./packages/cli/README.md)
 for details.
 
 ## Checks
@@ -36,7 +36,7 @@ vp run -r build
 ## Deployment
 
 - Pushes to `main` are automatically deployed to <https://preview.mimifuwa.cc>.
-  Posts and Works use sample content from `packages/content-preview`.
+  Posts and Works use fictional content from `packages/preview`.
 - A `vX.Y.Z` tag publishes the CLI to GitHub Packages with the `latest` tag,
   deploys the production site as a static site using `main` from
   `mimifuwa.cc-content`, and then creates a GitHub Release. Merges to the content
@@ -44,7 +44,7 @@ vp run -r build
   to R2.
 - A `vX.Y.Z-dev.N` or `vX.Y.Z-alpha.N` tag publishes the CLI to GitHub Packages
   with the matching prerelease tag, then deploys the preview Worker with sample
-  articles from `packages/content-preview`.
+  articles from `packages/preview`.
 - Cloudflare API tokens are stored as GitHub Actions environment secrets.
   Account IDs and Worker names are configured as environment variables. The
   preview environment is managed by this repository's Terraform configuration.

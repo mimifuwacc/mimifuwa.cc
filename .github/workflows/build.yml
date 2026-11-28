@@ -50,6 +50,10 @@ jobs:
         working-directory: mimifuwa.cc
         run: vp install --frozen-lockfile
 
+      - name: Build site CLI
+        working-directory: mimifuwa.cc
+        run: vp run --filter @mimifuwacc/mimifuwa.cc-cli build
+
       - name: Install content dependencies
         working-directory: content
         env:
@@ -58,11 +62,11 @@ jobs:
 
       - name: Build content
         working-directory: content
-        run: vp run build
+        run: vp exec -- mimifuwacc build
 
       - name: Build site with content
-        working-directory: mimifuwa.cc
+        working-directory: mimifuwa.cc/apps/web
         env:
           CONTENT_DIR: ${{ github.workspace }}/content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
-        run: vp exec --filter @mimifuwacc/web -- vp build
+        run: vp exec -- mimifuwacc build
