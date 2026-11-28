@@ -1,0 +1,70 @@
+name: Build content site
+
+on:
+  workflow_call:
+    inputs:
+      content_repository:
+        description: Repository containing the content to build
+        required: true
+        type: string
+      content_ref:
+        description: Git ref of the content to build
+        required: true
+        type: string
+      site_ref:
+        description: Git ref of this site repository
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout content
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.content_repository }}
+          ref: ${{ inputs.content_ref }}
+          path: content
+
+      - name: Checkout site
+        uses: actions/checkout@v7
+        with:
+          repository: mimifuwacc/mimifuwa.cc
+          ref: ${{ inputs.site_ref }}
+          path: mimifuwa.cc
+          fetch-depth: 0
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          working-directory: mimifuwa.cc
+          node-version-file: .node-version
+          cache: true
+          run-install: false
+
+      - name: Install site dependencies
+        working-directory: mimifuwa.cc
+        run: vp install --frozen-lockfile
+
+      - name: Install content dependencies
+        working-directory: content
+        env:
+          PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@mimifuwacc":{"authToken":"${{ secrets.GITHUB_TOKEN }}"}}}'
+        run: vp install --frozen-lockfile
+
+      - name: Build content
+        working-directory: content
+        run: vp run build
+
+      - name: Build site with content
+        working-directory: mimifuwa.cc
+        env:
+          CONTENT_DIR: ${{ github.workspace }}/content/articles
+          CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
+          SITE_URL: https://mimifuwa.cc
+        run: vp exec --filter @mimifuwacc/web -- vp build

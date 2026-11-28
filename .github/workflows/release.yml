@@ -141,7 +141,10 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/deploy.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/deploy.yml@${RELEASE_TAG}|" .github/workflows/publish-content.yml
+          git mv .github/workflows/publish-content.yml .github/workflows/deploy-content.yml
+          sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/deploy.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/deploy.yml@${RELEASE_TAG}|" .github/workflows/deploy-content.yml
+          sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/build.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/build.yml@${RELEASE_TAG}|" .github/workflows/build-content.yml
+          sed -i "s|site_ref: .*|site_ref: ${RELEASE_TAG}|" .github/workflows/build-content.yml
           sed -i "s|mimifuwacc/mimifuwa.cc.git//infra/terraform/modules/github-environment?ref=[^\"]*|mimifuwacc/mimifuwa.cc.git//infra/terraform/modules/github-environment?ref=${RELEASE_TAG}|" infra/terraform/main.tf
 
       - name: Open upgrade pull request
@@ -156,30 +159,19 @@ jobs:
           commit-message: "chore(deps): update dependency @mimifuwacc/mimifuwa.cc-cli to ${{ github.ref_name }}"
           title: "chore(deps): update dependency @mimifuwacc/mimifuwa.cc-cli to ${{ github.ref_name }}"
           body: |
-            Updates the `@mimifuwacc/mimifuwa.cc-cli` dependency, reusable deployment workflow, and shared Terraform module to the `mimifuwa.cc` release `${{ github.ref_name }}`.
+            Updates the `@mimifuwacc/mimifuwa.cc-cli` dependency, reusable build and deployment workflows, and shared Terraform module to the `mimifuwa.cc` release `${{ github.ref_name }}`.
 
-            The updated content is deployed to the shared preview environment before auto-merge is enabled.
+            The content CI checks the updated site build before auto-merge is enabled.
           add-paths: |
             .github/workflows/publish-content.yml
+            .github/workflows/deploy-content.yml
+            .github/workflows/build-content.yml
             infra/terraform/main.tf
             pnpm-lock.yaml
 
-  deploy-content-preview:
+  enable-content-auto-merge:
     needs: open-content-upgrade
     if: needs.open-content-upgrade.outputs.pull-request-number != ''
-    uses: ./.github/workflows/deploy-content-preview.yml
-    permissions:
-      contents: read
-      id-token: write
-      packages: read
-    with:
-      content_repository: mimifuwacc/mimifuwa.cc-content
-      content_ref: ${{ needs.open-content-upgrade.outputs.content-ref }}
-    secrets: inherit
-
-  enable-content-auto-merge:
-    needs: [open-content-upgrade, deploy-content-preview]
-    if: needs.open-content-upgrade.outputs.pull-request-number != '' && needs.deploy-content-preview.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -194,6 +186,7 @@ jobs:
           repositories: mimifuwa.cc-content
           permission-contents: read
           permission-pull-requests: write
+          permission-checks: read
 
       - name: Enable auto-merge for content upgrade
         env:
@@ -202,9 +195,10 @@ jobs:
           PR_NUMBER: ${{ needs.open-content-upgrade.outputs.pull-request-number }}
           EXPECTED_CONTENT_REF: ${{ needs.open-content-upgrade.outputs.content-ref }}
         run: |
+          gh pr checks "$PR_NUMBER" --repo "$GH_REPO" --watch --fail-fast
           current_ref=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha')
           if [ "$current_ref" != "$EXPECTED_CONTENT_REF" ]; then
-            echo "The upgrade PR changed during preview deployment; a newer release will deploy the latest commit."
+            echo "The upgrade PR changed while CI checks were running; a newer release will handle the latest commit."
             exit 0
           fi
           gh pr merge "$PR_NUMBER" --auto --squash
