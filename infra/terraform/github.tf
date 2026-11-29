@@ -37,7 +37,7 @@ resource "github_branch_protection" "content_main" {
 
   required_status_checks {
     strict   = false
-    contexts = ["build / build", "validate"]
+    contexts = ["build / build", "plan"]
   }
 }
 
