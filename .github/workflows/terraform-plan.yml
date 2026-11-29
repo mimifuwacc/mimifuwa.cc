@@ -42,10 +42,6 @@ jobs:
           private-key: ${{ secrets.CONTENT_REPO_APP_PRIVATE_KEY }}
           owner: mimifuwacc
           repositories: mimifuwa.cc,mimifuwa.cc-content
-          permission-administration: write
-          permission-actions: read
-          permission-contents: read
-          permission-environments: write
 
       - name: Plan
         env:
@@ -57,6 +53,7 @@ jobs:
           TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID }}
         run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "CLOUDFLARE_API_TOKEN is not configured for this workflow" >&2; exit 1; }
           tofu init -lockfile=readonly
           tofu plan -no-color -out=tfplan
           tofu show -no-color tfplan > plan.txt
