@@ -41,32 +41,48 @@ resource "github_branch_protection" "content_main" {
   }
 }
 
-resource "github_actions_environment_variable" "site_url" {
+resource "github_actions_variable" "site_url" {
   repository    = "mimifuwa.cc"
-  environment   = github_repository_environment.preview.environment
   variable_name = "SITE_URL"
   value         = var.preview_site_url
 }
 
-resource "github_actions_environment_variable" "cloudflare_account_id" {
+resource "github_actions_variable" "cloudflare_account_id" {
   repository    = "mimifuwa.cc"
-  environment   = github_repository_environment.preview.environment
   variable_name = "CLOUDFLARE_ACCOUNT_ID"
   value         = var.cloudflare_account_id
 }
 
-resource "github_actions_environment_variable" "cloudflare_zone_id" {
+resource "github_actions_variable" "cloudflare_zone_id" {
   repository    = "mimifuwa.cc"
-  environment   = github_repository_environment.preview.environment
   variable_name = "CLOUDFLARE_ZONE_ID"
   value         = var.cloudflare_zone_id
 }
 
-resource "github_actions_environment_variable" "cloudflare_worker_name" {
+resource "github_actions_variable" "cloudflare_worker_name" {
   repository    = "mimifuwa.cc"
-  environment   = github_repository_environment.preview.environment
   variable_name = "CLOUDFLARE_WORKER_NAME"
   value         = var.preview_worker_name
+}
+
+import {
+  to = github_actions_variable.site_url
+  id = "mimifuwa.cc:SITE_URL"
+}
+
+import {
+  to = github_actions_variable.cloudflare_account_id
+  id = "mimifuwa.cc:CLOUDFLARE_ACCOUNT_ID"
+}
+
+import {
+  to = github_actions_variable.cloudflare_zone_id
+  id = "mimifuwa.cc:CLOUDFLARE_ZONE_ID"
+}
+
+import {
+  to = github_actions_variable.cloudflare_worker_name
+  id = "mimifuwa.cc:CLOUDFLARE_WORKER_NAME"
 }
 
 resource "cloudflare_workers_custom_domain" "preview" {

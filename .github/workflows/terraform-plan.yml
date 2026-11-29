@@ -19,7 +19,6 @@ jobs:
   plan:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    environment: preview
     defaults:
       run:
         working-directory: infra/terraform
@@ -44,6 +43,7 @@ jobs:
           owner: mimifuwacc
           repositories: mimifuwa.cc,mimifuwa.cc-content
           permission-administration: write
+          permission-actions: read
           permission-contents: read
           permission-environments: write
 
