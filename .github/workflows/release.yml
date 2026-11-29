@@ -189,7 +189,7 @@ jobs:
           private-key: ${{ secrets.CONTENT_REPO_APP_PRIVATE_KEY }}
           owner: mimifuwacc
           repositories: mimifuwa.cc-content
-          permission-contents: read
+          permission-contents: write
           permission-pull-requests: write
 
       - name: Enable auto-merge for content upgrade
