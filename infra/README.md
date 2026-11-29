@@ -22,82 +22,123 @@ Worker scripts.
 1. Enter `nix develop` (it provides OpenTofu, GitHub CLI, and 1Password CLI),
    enable 1Password CLI integration in the 1Password desktop app, then
    authenticate with `gh auth login`.
-2. From `infra/terraform`, copy `.env.example` to `.env` and replace
-   `<item-id>` with the item ID from a copied secret reference. The item title
-   contains `/`, so use its ID instead of its title in the reference. Keep
-   `.env` local; it is gitignored. This loads the account ID and zone ID
-   from the `COMMON` section and the preview token from `PREVIEW`, injecting
-   them only into the OpenTofu process:
+2. From `infra/terraform`, copy `state/.env.example` to `state/.env` and replace
+   `<item-id>` with the ID from a copied 1Password secret reference. Keep it
+   local; it is gitignored. This bootstrap environment needs only the
+   Cloudflare account ID and token.
+3. Create the state bucket using its bootstrap root. This root deliberately
+   keeps local state because it creates the bucket that stores the main state:
 
    ```sh
-   op run --env-file=.env -- tofu plan
-   op run --env-file=.env -- tofu apply
+   op run --env-file=state/.env -- tofu -chdir=state init
+   op run --env-file=state/.env -- tofu -chdir=state apply
    ```
 
-   The token needs Workers Scripts: Edit, Workers Routes: Edit, and Zone: Read
-   for the `mimifuwa.cc` zone. For commands that manage GitHub environments,
-   set `GITHUB_TOKEN` from `gh auth token` as well:
+   The Cloudflare token needs Workers R2 Storage: Edit for this one-time
+   bootstrap, in addition to Workers Scripts: Edit, Workers Routes: Edit, and
+   Zone: Read for the `mimifuwa.cc` zone. Keep the bootstrap state backed up;
+   if it is lost, import the bucket again with
+   `tofu -chdir=state import cloudflare_r2_bucket.terraform_state ACCOUNT_ID/mimifuwa-cc-terraform-state/default`.
+
+4. Create an R2 S3 API token restricted to the `mimifuwa-cc-terraform-state`
+   bucket with Object Read & Write. Save its access key ID and secret in the
+   `COMMON` section of the 1Password item. Also save
+   `AWS_ENDPOINT_URL_S3=https://<account-id>.r2.cloudflarestorage.com` there.
+   Then copy `infra/terraform/.env.example` to `.env`, replace `<item-id>` in
+   the references, and keep it local. It reads all local Cloudflare and R2
+   values from 1Password; the example itself contains no account-specific ID.
+   Add them as repository secrets `TF_STATE_ACCESS_KEY_ID` and
+   `TF_STATE_SECRET_ACCESS_KEY` in both `mimifuwa.cc` and
+   `mimifuwa.cc-content`.
+5. Add `CLOUDFLARE_ZONE_ID` as a variable to the site's
+   `preview` environment. Terraform will manage it after the first apply.
+6. Move the existing local state into R2. If this checkout has the existing
+   `terraform.tfstate`, run:
 
    ```sh
-   export GITHUB_TOKEN="$(gh auth token)"
+   op run --env-file=.env -- tofu init -migrate-state
    ```
 
-3. Run `tofu init`.
-4. Import the existing environment, then inspect the plan before applying:
+   If there is no local state, use `tofu init`. Inspect the plan and import any
+   existing GitHub environment variables or custom domain that are not already
+   in the state before applying. Never apply a plan that replaces or deletes
+   existing deployment resources unexpectedly.
 
-   ```sh
-   tofu import github_repository_environment.preview mimifuwa.cc:preview
-   tofu plan
-   ```
+7. Site CI uses the content updater GitHub App; install it on both repositories
+   and grant Administration: write so it can manage environments and content
+   branch protection. Content CI uses its workflow token with Administration:
+   write.
 
-   Import variables only if they already exist in `preview`:
+After setup, pull requests show a `tofu plan`, while pushes to `main` run
+`tofu apply` against the same remote state. The workflow has a per-root
+concurrency group and OpenTofu state locking. CI is gated by
+The workflow applies on pushes to `main`, so create the shared state bucket,
+migrate both existing state files, and configure the required secrets before
+merging these workflow changes.
 
-   ```sh
-   tofu import github_actions_environment_variable.site_url mimifuwa.cc:preview:SITE_URL
-   tofu import github_actions_environment_variable.cloudflare_account_id mimifuwa.cc:preview:CLOUDFLARE_ACCOUNT_ID
-   tofu import github_actions_environment_variable.cloudflare_worker_name mimifuwa.cc:preview:CLOUDFLARE_WORKER_NAME
-   ```
+For local Terraform commands, 1Password provides the Cloudflare and R2
+credentials. For CI, Cloudflare API tokens stay in GitHub environment secrets,
+and the R2 access key pair is stored as repository secrets. Do not put any of
+these credentials in `terraform.tfvars`, shell history, or committed files.
 
-   Repository-level variables do not need importing. Apply only after
-   confirming the plan has no resource replacement or deletion.
+## Import existing site resources
 
-5. After the preview Worker has been deployed once, apply the custom domain
-   and GitHub environment configuration. The token needs Workers Scripts: Edit
-   (account), Workers Routes: Edit (the `mimifuwa.cc` zone), and Zone: Read
-   (the same zone). The custom domain resource creates the DNS record and
-   certificate; a separate DNS record resource is not needed. Until `tofu apply`
-   succeeds, `preview.mimifuwa.cc` will not resolve. Import the custom domain
-   first if it already exists. Cloudflare's custom domain API cannot attach a
-   hostname while it has a conflicting CNAME record; check and remove a
-   conflicting record before applying, if present.
+Once the remote backend is initialized, import any existing resources that are
+not already present in state, then inspect the plan before applying:
 
-   ```sh
-   tofu import cloudflare_workers_custom_domain.preview ACCOUNT_ID/DOMAIN_ID
-   tofu plan
-   tofu apply
-   ```
+```sh
+tofu plan
+```
 
-6. Set the preview token for GitHub Actions without putting it in Terraform
-   state. This is a separate copy of the token stored in 1Password for local
-   use; Actions cannot use your desktop 1Password session:
+The Cloudflare provider can manage the custom domain only after the preview
+Worker has been deployed once. Import existing resources when applicable:
 
-   ```sh
-   gh secret set CLOUDFLARE_API_TOKEN --repo mimifuwacc/mimifuwa.cc --env preview
-   ```
+```sh
+tofu import github_repository_environment.preview mimifuwa.cc:preview
+tofu plan
+```
+
+Import variables only if they already exist in `preview`:
+
+```sh
+tofu import github_actions_environment_variable.site_url mimifuwa.cc:preview:SITE_URL
+tofu import github_actions_environment_variable.cloudflare_account_id mimifuwa.cc:preview:CLOUDFLARE_ACCOUNT_ID
+tofu import github_actions_environment_variable.cloudflare_worker_name mimifuwa.cc:preview:CLOUDFLARE_WORKER_NAME
+```
+
+Repository-level variables do not need importing. Apply only after confirming
+the plan has no resource replacement or deletion.
+
+After the preview Worker has been deployed once, apply the custom domain and
+GitHub environment configuration. The token needs Workers Scripts: Edit
+(account), Workers Routes: Edit (the `mimifuwa.cc` zone), and Zone: Read (the
+same zone). The custom domain resource creates the DNS record and certificate;
+a separate DNS record resource is not needed. Until `tofu apply` succeeds,
+`preview.mimifuwa.cc` will not resolve. Import the custom domain first if it
+already exists. Cloudflare's custom domain API cannot attach a hostname while
+it has a conflicting CNAME record; check and remove a conflicting record
+before applying, if present.
+
+```sh
+tofu import cloudflare_workers_custom_domain.preview ACCOUNT_ID/DOMAIN_ID
+tofu plan
+tofu apply
+```
+
+Set the preview token for GitHub Actions without putting it in Terraform
+state. This is a separate copy of the token stored in 1Password for local use;
+Actions cannot use your desktop 1Password session:
+
+```sh
+gh secret set CLOUDFLARE_API_TOKEN --repo mimifuwacc/mimifuwa.cc --env preview
+```
 
 `gh secret set` prompts for the value securely or reads it from standard input.
-The preview token should have only the Cloudflare permissions needed for the
-preview Worker and its content storage.
-
-Terraform state contains account metadata. Keep state out of Git and use an
-encrypted, access-controlled backend before running Terraform from multiple
-machines.
 
 The GitHub provider can manage environment variables but cannot retrieve
 secret values. Keep `CLOUDFLARE_API_TOKEN` out of Terraform state. For local
 commands, `op run` reads it from 1Password; for GitHub Actions, add it with
-`gh secret set` as shown above. Avoid putting the token in `terraform.tfvars`,
-shell history, or committed files.
+`gh secret set` as shown above.
 
 ## Shared production environment module
 
