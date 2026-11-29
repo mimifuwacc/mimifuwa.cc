@@ -52,7 +52,7 @@
   },
   "scripts": {
     "build": "tsrs -p tsconfig.json && node scripts/bundle-web.ts",
-    "postinstall": "node scripts/postinstall.ts",
+    "postinstall": "node scripts/postinstall.mjs",
     "prepack": "pnpm run build"
   },
   "devDependencies": {
