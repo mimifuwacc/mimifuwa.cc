@@ -74,12 +74,14 @@ jobs:
             ${{ runner.os }}-og-images-
 
       - name: Publish content assets
+        working-directory: content
         env:
           CONTENT_DIR: ${{ github.workspace }}/content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
         run: vp exec -- mimifuwacc content publish
 
       - name: Deploy SSG site
+        working-directory: content
         env:
           CONTENT_DIR: ${{ github.workspace }}/content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
