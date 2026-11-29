@@ -19,7 +19,6 @@ jobs:
   apply:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: preview
     defaults:
       run:
         working-directory: infra/terraform
@@ -37,9 +36,6 @@ jobs:
           private-key: ${{ secrets.CONTENT_REPO_APP_PRIVATE_KEY }}
           owner: mimifuwacc
           repositories: mimifuwa.cc,mimifuwa.cc-content
-          permission-administration: write
-          permission-contents: read
-          permission-environments: write
 
       - name: Apply
         env:
