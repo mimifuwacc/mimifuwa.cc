@@ -55,6 +55,13 @@ resource "github_actions_environment_variable" "cloudflare_account_id" {
   value         = var.cloudflare_account_id
 }
 
+resource "github_actions_environment_variable" "cloudflare_zone_id" {
+  repository    = "mimifuwa.cc"
+  environment   = github_repository_environment.preview.environment
+  variable_name = "CLOUDFLARE_ZONE_ID"
+  value         = var.cloudflare_zone_id
+}
+
 resource "github_actions_environment_variable" "cloudflare_worker_name" {
   repository    = "mimifuwa.cc"
   environment   = github_repository_environment.preview.environment
