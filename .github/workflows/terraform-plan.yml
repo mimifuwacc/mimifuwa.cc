@@ -1,0 +1,85 @@
+name: Terraform plan
+
+on:
+  pull_request:
+    paths:
+      - "infra/terraform/**"
+      - ".github/workflows/terraform-plan.yml"
+      - ".github/workflows/terraform-apply.yml"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: tofu-plan-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: preview
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: v1.13.10
+
+      - run: tofu fmt -check -recursive
+
+      - run: tofu init -backend=false -lockfile=readonly
+
+      - run: tofu validate
+
+      - uses: actions/create-github-app-token@v2
+        id: github-token
+        with:
+          app-id: ${{ secrets.CONTENT_REPO_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CONTENT_REPO_APP_PRIVATE_KEY }}
+          owner: mimifuwacc
+          repositories: mimifuwa.cc,mimifuwa.cc-content
+          permission-administration: write
+          permission-contents: read
+          permission-environments: write
+
+      - name: Plan
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_SECRET_ACCESS_KEY }}
+          AWS_ENDPOINT_URL_S3: https://${{ vars.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.github-token.outputs.token }}
+          TF_VAR_cloudflare_account_id: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          TF_VAR_cloudflare_zone_id: ${{ vars.CLOUDFLARE_ZONE_ID }}
+        run: |
+          tofu init -lockfile=readonly
+          tofu plan -no-color -out=tfplan
+          tofu show -no-color tfplan > plan.txt
+          cat plan.txt >> "$GITHUB_STEP_SUMMARY"
+          {
+            printf '<!-- terraform-plan -->\n'
+            printf '## OpenTofu plan\n\n'
+            rg '^Plan:|^No changes' plan.txt || true
+            printf '\n<details>\n<summary>Full plan</summary>\n\n```text\n'
+            cat plan.txt
+            printf '\n```\n\n</details>\n'
+          } > plan-comment.md
+
+      - uses: peter-evans/find-comment@v3
+        id: find-plan-comment
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          comment-author: github-actions[bot]
+          body-includes: "<!-- terraform-plan -->"
+
+      - uses: peter-evans/create-or-update-comment@v5
+        with:
+          comment-id: ${{ steps.find-plan-comment.outputs.comment-id }}
+          issue-number: ${{ github.event.pull_request.number }}
+          body-path: infra/terraform/plan-comment.md
+          edit-mode: replace
