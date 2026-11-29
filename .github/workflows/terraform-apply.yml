@@ -1,48 +1,23 @@
-name: Terraform
+name: Terraform apply
 
 on:
-  pull_request:
-    paths:
-      - "infra/terraform/**"
-      - ".github/workflows/terraform.yml"
   push:
     branches: [main]
     paths:
       - "infra/terraform/**"
-      - ".github/workflows/terraform.yml"
+      - ".github/workflows/terraform-apply.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: tofu-site-preview
+  group: tofu-apply
   cancel-in-progress: false
 
 jobs:
-  validate:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: infra/terraform
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: opentofu/setup-opentofu@v1
-        with:
-          tofu_version: v1.13.10
-
-      - run: tofu fmt -check -recursive
-
-      - run: tofu init -backend=false -lockfile=readonly
-
-      - run: tofu validate
-
-  plan-and-apply:
-    if: >-
-      github.event_name == 'pull_request'
-        && github.event.pull_request.head.repo.full_name == github.repository
-        || github.ref == 'refs/heads/main'
+  apply:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: preview
     defaults:
@@ -66,7 +41,7 @@ jobs:
           permission-contents: read
           permission-environments: write
 
-      - name: Plan and apply
+      - name: Apply
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.TF_STATE_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_STATE_SECRET_ACCESS_KEY }}
@@ -78,9 +53,5 @@ jobs:
         run: |
           tofu init -lockfile=readonly
           tofu plan -no-color -out=tfplan
-
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            tofu show -no-color tfplan >> "$GITHUB_STEP_SUMMARY"
-          else
-            tofu apply -auto-approve tfplan
-          fi
+          tofu show -no-color tfplan >> "$GITHUB_STEP_SUMMARY"
+          tofu apply -auto-approve tfplan
