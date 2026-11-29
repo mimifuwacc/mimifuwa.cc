@@ -31,6 +31,16 @@ resource "github_repository_environment" "preview" {
   environment = "preview"
 }
 
+resource "github_branch_protection" "content_main" {
+  repository_id = "mimifuwa.cc-content"
+  pattern       = "main"
+
+  required_status_checks {
+    strict   = false
+    contexts = ["build / build", "validate"]
+  }
+}
+
 resource "github_actions_environment_variable" "site_url" {
   repository    = "mimifuwa.cc"
   environment   = github_repository_environment.preview.environment
