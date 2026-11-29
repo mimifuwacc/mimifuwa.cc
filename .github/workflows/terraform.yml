@@ -64,6 +64,7 @@ jobs:
           repositories: mimifuwa.cc,mimifuwa.cc-content
           permission-administration: write
           permission-contents: read
+          permission-environments: write
 
       - name: Plan and apply
         env:
