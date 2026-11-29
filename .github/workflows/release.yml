@@ -114,6 +114,10 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           path: content
 
+      - name: Install Nix
+        if: steps.release-check.outputs.skip != 'true'
+        uses: cachix/install-nix-action@v32.1.0
+
       - name: Setup Node.js
         if: steps.release-check.outputs.skip != 'true'
         uses: actions/setup-node@v6
@@ -145,6 +149,8 @@ jobs:
           sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/deploy.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/deploy.yml@${RELEASE_TAG}|" .github/workflows/deploy-content.yml
           sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/build.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/build.yml@${RELEASE_TAG}|" .github/workflows/build-content.yml
           sed -i "s|mimifuwacc/mimifuwa.cc.git//infra/terraform/modules/github-environment?ref=[^\"]*|mimifuwacc/mimifuwa.cc.git//infra/terraform/modules/github-environment?ref=${RELEASE_TAG}|" infra/terraform/main.tf
+          sed -i "s|github:mimifuwacc/mimifuwa.cc/[^\"]*|github:mimifuwacc/mimifuwa.cc/${RELEASE_TAG}|" flake.nix
+          nix flake lock
 
       - name: Open upgrade pull request
         id: content-pr
@@ -158,7 +164,7 @@ jobs:
           commit-message: "chore(deps): update dependency @mimifuwacc/mimifuwa.cc-cli to ${{ github.ref_name }}"
           title: "chore(deps): update dependency @mimifuwacc/mimifuwa.cc-cli to ${{ github.ref_name }}"
           body: |
-            Updates the `@mimifuwacc/mimifuwa.cc-cli` dependency, reusable build and deployment workflows, and shared Terraform module to the `mimifuwa.cc` release `${{ github.ref_name }}`.
+            Updates the `@mimifuwacc/mimifuwa.cc-cli` dependency, reusable build and deployment workflows, shared Terraform module, and development flake lock to the `mimifuwa.cc` release `${{ github.ref_name }}`.
 
             The content CI checks the updated site build before auto-merge is enabled.
           add-paths: |
@@ -166,6 +172,8 @@ jobs:
             .github/workflows/deploy-content.yml
             .github/workflows/build-content.yml
             infra/terraform/main.tf
+            flake.nix
+            flake.lock
             pnpm-lock.yaml
 
   enable-content-auto-merge:
