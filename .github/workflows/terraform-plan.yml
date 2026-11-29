@@ -15,8 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
+  plan:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    environment: preview
     defaults:
       run:
         working-directory: infra/terraform
@@ -32,21 +34,6 @@ jobs:
       - run: tofu init -backend=false -lockfile=readonly
 
       - run: tofu validate
-
-  plan:
-    if: github.event.pull_request.head.repo.full_name == github.repository
-    needs: validate
-    runs-on: ubuntu-latest
-    environment: preview
-    defaults:
-      run:
-        working-directory: infra/terraform
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: opentofu/setup-opentofu@v1
-        with:
-          tofu_version: v1.13.10
 
       - uses: actions/create-github-app-token@v2
         id: github-token
