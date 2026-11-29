@@ -191,7 +191,6 @@ jobs:
           repositories: mimifuwa.cc-content
           permission-contents: read
           permission-pull-requests: write
-          permission-checks: read
 
       - name: Enable auto-merge for content upgrade
         env:
@@ -200,10 +199,13 @@ jobs:
           PR_NUMBER: ${{ needs.open-content-upgrade.outputs.pull-request-number }}
           EXPECTED_CONTENT_REF: ${{ needs.open-content-upgrade.outputs.content-ref }}
         run: |
-          gh pr checks "$PR_NUMBER" --repo "$GH_REPO" --watch --fail-fast
+          pull_request_node_id=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.node_id')
           current_ref=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha')
           if [ "$current_ref" != "$EXPECTED_CONTENT_REF" ]; then
-            echo "The upgrade PR changed while CI checks were running; a newer release will handle the latest commit."
+            echo "The upgrade PR changed before auto-merge was enabled; a newer release will handle the latest commit."
             exit 0
           fi
-          gh pr merge "$PR_NUMBER" --auto --squash
+          gh api graphql \
+            -f query='mutation($pullRequestId: ID!, $expectedHeadOid: GitObjectID!) { enablePullRequestAutoMerge(input: { pullRequestId: $pullRequestId, expectedHeadOid: $expectedHeadOid, mergeMethod: SQUASH }) { pullRequest { number } } }' \
+            -F pullRequestId="$pull_request_node_id" \
+            -F expectedHeadOid="$EXPECTED_CONTENT_REF"
