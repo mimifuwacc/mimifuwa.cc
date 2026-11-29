@@ -34,8 +34,9 @@ Worker scripts.
    op run --env-file=.env -- tofu apply
    ```
 
-   The token needs Workers Scripts edit and zone read access. For commands that
-   manage GitHub environments, set `GITHUB_TOKEN` from `gh auth token` as well:
+   The token needs Workers Scripts: Edit, Workers Routes: Edit, and Zone: Read
+   for the `mimifuwa.cc` zone. For commands that manage GitHub environments,
+   set `GITHUB_TOKEN` from `gh auth token` as well:
 
    ```sh
    export GITHUB_TOKEN="$(gh auth token)"
@@ -61,11 +62,14 @@ Worker scripts.
    confirming the plan has no resource replacement or deletion.
 
 5. After the preview Worker has been deployed once, apply the custom domain
-   and GitHub environment configuration. The Cloudflare token used by OpenTofu
-   needs permission to edit Workers and read the zone. Import the custom domain
-   first if `preview.mimifuwa.cc` already exists. Cloudflare's custom domain
-   API cannot attach a hostname while it has a conflicting CNAME record; check
-   and remove a conflicting record before applying, if present.
+   and GitHub environment configuration. The token needs Workers Scripts: Edit
+   (account), Workers Routes: Edit (the `mimifuwa.cc` zone), and Zone: Read
+   (the same zone). The custom domain resource creates the DNS record and
+   certificate; a separate DNS record resource is not needed. Until `tofu apply`
+   succeeds, `preview.mimifuwa.cc` will not resolve. Import the custom domain
+   first if it already exists. Cloudflare's custom domain API cannot attach a
+   hostname while it has a conflicting CNAME record; check and remove a
+   conflicting record before applying, if present.
 
    ```sh
    tofu import cloudflare_workers_custom_domain.preview ACCOUNT_ID/DOMAIN_ID
