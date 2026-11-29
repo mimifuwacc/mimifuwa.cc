@@ -165,7 +165,7 @@ jobs:
           body: |
             Updates the `@mimifuwacc/mimifuwa.cc-cli` dependency, reusable build and deployment workflows, shared Terraform module, and development flake lock to the `mimifuwa.cc` release `${{ github.ref_name }}`.
 
-            The release workflow waits for the content checks to pass, then squash-merges this pull request.
+            The release workflow enables squash auto-merge as soon as this pull request is opened. The content repository requires its build and validation checks before merging. If those checks have already passed, the release workflow merges the expected commit directly.
           add-paths: |
             .github/workflows/deploy-content.yml
             .github/workflows/build-content.yml
@@ -174,13 +174,13 @@ jobs:
             flake.lock
             pnpm-lock.yaml
 
-  merge-content-upgrade:
+  enable-content-auto-merge:
     needs: open-content-upgrade
     if: needs.open-content-upgrade.outputs.pull-request-number != ''
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: write
-      checks: read
     steps:
       - name: Create content repository token
         id: app-token
@@ -190,68 +190,39 @@ jobs:
           private-key: ${{ secrets.CONTENT_REPO_APP_PRIVATE_KEY }}
           owner: mimifuwacc
           repositories: mimifuwa.cc-content
+          permission-contents: write
           permission-pull-requests: write
-          permission-checks: read
 
-      - name: Wait for content checks and merge upgrade
+      - name: Enable auto-merge for content upgrade
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           GH_REPO: mimifuwacc/mimifuwa.cc-content
           PR_NUMBER: ${{ needs.open-content-upgrade.outputs.pull-request-number }}
           EXPECTED_CONTENT_REF: ${{ needs.open-content-upgrade.outputs.content-ref }}
         run: |
-          required_checks=("build / build" "validate")
-          max_attempts=120
-
-          for attempt in $(seq 1 "$max_attempts"); do
-            current_ref=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha')
-            if [ "$current_ref" != "$EXPECTED_CONTENT_REF" ]; then
-              echo "The upgrade PR changed while checks were running; leaving the newer commit untouched."
-              exit 0
-            fi
-
-            check_runs=$(gh api "repos/$GH_REPO/commits/$EXPECTED_CONTENT_REF/check-runs")
-            check_run_count=$(jq '.total_count' <<< "$check_runs")
-            pending_checks=$(jq '[.check_runs[] | select(.status != "completed")] | length' <<< "$check_runs")
-            failed_checks=$(jq -r '
-              .check_runs[]
-              | select(.status == "completed")
-              | select(.conclusion != "success" and .conclusion != "neutral" and .conclusion != "skipped")
-              | .name
-            ' <<< "$check_runs")
-
-            if [ -n "$failed_checks" ]; then
-              echo "Content checks failed:"
-              echo "$failed_checks"
-              exit 1
-            fi
-
-            missing_checks=()
-            for required_check in "${required_checks[@]}"; do
-              if ! jq -e --arg name "$required_check" '.check_runs | any(.name == $name)' <<< "$check_runs" >/dev/null; then
-                missing_checks+=("$required_check")
-              fi
-            done
-
-            if [ "$check_run_count" -gt 0 ] && [ "$pending_checks" -eq 0 ] && [ "${#missing_checks[@]}" -eq 0 ]; then
-              break
-            fi
-
-            if [ "$attempt" -eq "$max_attempts" ]; then
-              echo "Timed out waiting for content checks. Pending checks: $pending_checks; missing checks: ${missing_checks[*]}" >&2
-              exit 1
-            fi
-
-            echo "Waiting for content checks (attempt $attempt/$max_attempts; pending: $pending_checks; missing: ${missing_checks[*]:-none})."
-            sleep 15
-          done
-
-          current_ref=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha')
+          pull_request=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")
+          current_ref=$(jq -r '.head.sha' <<< "$pull_request")
           if [ "$current_ref" != "$EXPECTED_CONTENT_REF" ]; then
-            echo "The upgrade PR changed before merge; leaving the newer commit untouched."
+            echo "The upgrade PR changed before auto-merge was enabled; a newer release will handle the latest commit."
             exit 0
           fi
 
-          gh api --method PUT "repos/$GH_REPO/pulls/$PR_NUMBER/merge" \
-            -f sha="$EXPECTED_CONTENT_REF" \
-            -f merge_method=squash
+          if auto_merge_result=$(gh api graphql \
+            -f query='mutation($pullRequestId: ID!, $expectedHeadOid: GitObjectID!) { enablePullRequestAutoMerge(input: { pullRequestId: $pullRequestId, expectedHeadOid: $expectedHeadOid, mergeMethod: SQUASH }) { pullRequest { number } } }' \
+            -F pullRequestId="$(jq -r '.node_id' <<< "$pull_request")" \
+            -F expectedHeadOid="$EXPECTED_CONTENT_REF" 2>&1); then
+            echo "$auto_merge_result"
+          elif grep -q "is in clean status" <<< "$auto_merge_result"; then
+            echo "Required checks have already passed; merging the expected commit now."
+            current_ref=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER" --jq '.head.sha')
+            if [ "$current_ref" != "$EXPECTED_CONTENT_REF" ]; then
+              echo "The upgrade PR changed before merge; leaving the newer commit untouched."
+              exit 0
+            fi
+            gh api --method PUT "repos/$GH_REPO/pulls/$PR_NUMBER/merge" \
+              -f sha="$EXPECTED_CONTENT_REF" \
+              -f merge_method=squash
+          else
+            echo "$auto_merge_result" >&2
+            exit 1
+          fi
