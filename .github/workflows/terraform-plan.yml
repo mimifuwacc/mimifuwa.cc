@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 concurrency:
   group: tofu-plan-${{ github.event.pull_request.number }}
@@ -58,4 +59,27 @@ jobs:
         run: |
           tofu init -lockfile=readonly
           tofu plan -no-color -out=tfplan
-          tofu show -no-color tfplan >> "$GITHUB_STEP_SUMMARY"
+          tofu show -no-color tfplan > plan.txt
+          cat plan.txt >> "$GITHUB_STEP_SUMMARY"
+          {
+            printf '<!-- terraform-plan -->\n'
+            printf '## OpenTofu plan\n\n'
+            rg '^Plan:|^No changes' plan.txt || true
+            printf '\n<details>\n<summary>Full plan</summary>\n\n```text\n'
+            cat plan.txt
+            printf '\n```\n\n</details>\n'
+          } > plan-comment.md
+
+      - uses: peter-evans/find-comment@v3
+        id: find-plan-comment
+        with:
+          issue-number: ${{ github.event.pull_request.number }}
+          comment-author: github-actions[bot]
+          body-includes: "<!-- terraform-plan -->"
+
+      - uses: peter-evans/create-or-update-comment@v5
+        with:
+          comment-id: ${{ steps.find-plan-comment.outputs.comment-id }}
+          issue-number: ${{ github.event.pull_request.number }}
+          body-path: infra/terraform/plan-comment.md
+          edit-mode: replace
