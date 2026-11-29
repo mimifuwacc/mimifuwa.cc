@@ -38,9 +38,9 @@ Worker scripts.
    bootstrap, in addition to Workers Scripts: Edit, Workers Routes: Edit, and
    Zone: Read for the `mimifuwa.cc` zone. Keep the bootstrap state backed up;
    if it is lost, import the bucket again with
-   `tofu -chdir=state import cloudflare_r2_bucket.terraform_state ACCOUNT_ID/mimifuwa-terraform-state/default`.
+   `tofu -chdir=state import cloudflare_r2_bucket.terraform_state ACCOUNT_ID/mimifuwa-cc-terraform-state/default`.
 
-4. Create an R2 S3 API token restricted to the `mimifuwa-terraform-state`
+4. Create an R2 S3 API token restricted to the `mimifuwa-cc-terraform-state`
    bucket with Object Read & Write. Save its access key ID and secret in the
    `COMMON` section of the 1Password item. Also save
    `AWS_ENDPOINT_URL_S3=https://<account-id>.r2.cloudflarestorage.com` there.

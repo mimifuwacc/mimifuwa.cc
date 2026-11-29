@@ -18,7 +18,7 @@ variable "cloudflare_account_id" {
 
 resource "cloudflare_r2_bucket" "terraform_state" {
   account_id = var.cloudflare_account_id
-  name       = "mimifuwa-terraform-state"
+  name       = "mimifuwa-cc-terraform-state"
   location   = "apac"
 
   lifecycle {

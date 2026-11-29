@@ -2,7 +2,7 @@ terraform {
   required_version = ">= 1.9.0"
 
   backend "s3" {
-    bucket                      = "mimifuwa-terraform-state"
+    bucket                      = "mimifuwa-cc-terraform-state"
     key                         = "mimifuwa.cc/preview.tfstate"
     region                      = "auto"
     use_lockfile                = true
