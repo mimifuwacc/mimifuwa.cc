@@ -43,7 +43,7 @@ jobs:
           owner: mimifuwacc
           repositories: mimifuwa.cc,mimifuwa.cc-content
           permission-administration: write
-          permission-actions: read
+          permission-actions: write
           permission-contents: read
           permission-environments: write
 
