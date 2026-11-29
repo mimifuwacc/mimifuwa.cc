@@ -37,6 +37,7 @@ coverage
 # env
 .env*
 !.env.example
+!infra/terraform/.env.op.example
 # ローカル用の秘密情報
 .env.keys
 .dev.vars
