@@ -14,14 +14,22 @@
     nix-vite-plus,
   }:
     flake-utils.lib.eachDefaultSystem (system: let
-      pkgs = nixpkgs.legacyPackages.${system};
+      pkgs = import nixpkgs {
+        inherit system;
+        config.allowUnfreePredicate = pkg:
+          nixpkgs.lib.getName pkg == "1password-cli";
+      };
     in {
-      devShells.default = pkgs.mkShell {
-        buildInputs = with pkgs; [
-          opentofu
-          github-cli
-          nix-vite-plus.packages.${system}.vp
-        ];
+      devShells = {
+        default = pkgs.mkShell {
+          packages = with pkgs; [
+            _1password-cli
+            opentofu
+            github-cli
+            nix-vite-plus.packages.${system}.vp
+          ];
+        };
+
       };
     });
 }
