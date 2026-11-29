@@ -22,16 +22,16 @@ Worker scripts.
 1. Enter `nix develop` (it provides OpenTofu, GitHub CLI, and 1Password CLI),
    enable 1Password CLI integration in the 1Password desktop app, then
    authenticate with `gh auth login`.
-2. From `infra/terraform`, copy `.env.op.example` to `.env.op` and replace
+2. From `infra/terraform`, copy `.env.example` to `.env` and replace
    `<item-id>` with the item ID from a copied secret reference. The item title
    contains `/`, so use its ID instead of its title in the reference. Keep
-   `.env.op` local; it is gitignored. This loads the account ID and zone ID
+   `.env` local; it is gitignored. This loads the account ID and zone ID
    from the `COMMON` section and the preview token from `PREVIEW`, injecting
    them only into the OpenTofu process:
 
    ```sh
-   op run --env-file=.env.op -- tofu plan
-   op run --env-file=.env.op -- tofu apply
+   op run --env-file=.env -- tofu plan
+   op run --env-file=.env -- tofu apply
    ```
 
    The token needs Workers Scripts edit and zone read access. For commands that
@@ -116,7 +116,7 @@ Replace `vX.Y.Z` with a site release tag. The content repository's flake can
 simply forward the site flake's `devShells` so `nix develop` there provides the
 same tools. For production operations, reference the token from the `PROD`
 section of the same 1Password item as `CLOUDFLARE_API_TOKEN` in the content
-repository's local `.env.op`; keep the GitHub Actions secret configured
+repository's local `.env`; keep the GitHub Actions secret configured
 separately for noninteractive deployments.
 
 The release workflow needs a GitHub App installed on `mimifuwa.cc-content`
