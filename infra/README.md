@@ -17,7 +17,7 @@ Void declares and deploys Worker code, bindings, and generated static assets in
 `packages/web/void.config.ts`. This Terraform root does not manage
 Worker scripts.
 
-## Adopt existing settings and enable CI apply
+## Adopt existing settings
 
 1. Enter `nix develop` (it provides OpenTofu, GitHub CLI, and 1Password CLI),
    enable 1Password CLI integration in the 1Password desktop app, then
@@ -50,7 +50,7 @@ Worker scripts.
    Add them as repository secrets `TF_STATE_ACCESS_KEY_ID` and
    `TF_STATE_SECRET_ACCESS_KEY` in both `mimifuwa.cc` and
    `mimifuwa.cc-content`.
-5. Before enabling CI, add `CLOUDFLARE_ZONE_ID` as a variable to the site's
+5. Add `CLOUDFLARE_ZONE_ID` as a variable to the site's
    `preview` environment. Terraform will manage it after the first apply.
 6. Move the existing local state into R2. If this checkout has the existing
    `terraform.tfstate`, run:
@@ -64,17 +64,17 @@ Worker scripts.
    in the state before applying. Never apply a plan that replaces or deletes
    existing deployment resources unexpectedly.
 
-7. Enable the `TERRAFORM_CI_ENABLED=true` repository variable in both repos
-   after their state and credentials are ready. Site CI uses the content updater
-   GitHub App; install it on both repositories and grant Administration: write
-   so it can manage environments and content branch protection. Content CI
-   uses its workflow token with Administration: write.
+7. Site CI uses the content updater GitHub App; install it on both repositories
+   and grant Administration: write so it can manage environments and content
+   branch protection. Content CI uses its workflow token with Administration:
+   write.
 
 After setup, pull requests show a `tofu plan`, while pushes to `main` run
 `tofu apply` against the same remote state. The workflow has a per-root
 concurrency group and OpenTofu state locking. CI is gated by
-`TERRAFORM_CI_ENABLED` so merging the workflow before migrating state cannot
-accidentally apply against an empty state.
+The workflow applies on pushes to `main`, so create the shared state bucket,
+migrate both existing state files, and configure the required secrets before
+merging these workflow changes.
 
 For local Terraform commands, 1Password provides the Cloudflare and R2
 credentials. For CI, Cloudflare API tokens stay in GitHub environment secrets,
