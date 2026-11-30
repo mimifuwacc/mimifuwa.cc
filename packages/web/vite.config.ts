@@ -23,6 +23,13 @@ const sampleContentDir = resolve(appDir, "../sample-content");
 const contentDir = process.env.CONTENT_DIR ?? resolve(sampleContentDir, "articles");
 const contentDataDir = process.env.CONTENT_DATA_DIR ?? resolve(sampleContentDir, "data");
 const config = {
+  environments: {
+    void_worker: {
+      optimizeDeps: {
+        include: ["@braintree/sanitize-url"],
+      },
+    },
+  },
   define: {
     __DEPLOY_ENV__: JSON.stringify(process.env.DEPLOY_ENV ?? "local"),
     __SITE_ORIGIN__: JSON.stringify(process.env.SITE_URL ?? ""),
