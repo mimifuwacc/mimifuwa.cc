@@ -40,11 +40,10 @@ content
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       throw new Error("--port must be an integer between 1 and 65535");
     }
-    await runContentSite({
-      action: "dev",
-      contentDir: resolve(options.content),
-      outputDir: resolve("dist"),
-      port,
+    await runPageCommand("dev", ["--host", "localhost", "--port", String(port)], bundledSiteRoot, {
+      CONTENT_DIR: resolve(options.content),
+      CONTENT_DATA_DIR: resolve("data"),
+      DEPLOY_ENV: "local",
     });
   });
 content
@@ -339,7 +338,12 @@ function getRevision() {
 
 await program.parseAsync(process.argv);
 
-async function runPageCommand(action: "dev" | "build" | "deploy", args: string[], cwd: string) {
+async function runPageCommand(
+  action: "dev" | "build" | "deploy",
+  args: string[],
+  cwd: string,
+  extraEnv: NodeJS.ProcessEnv = {},
+) {
   const executable = action === "deploy" ? "void" : "vp";
   const commandArgs = action === "deploy" ? ["deploy", ...args] : [action, ...args];
   const packageManifest = JSON.parse(await readFile(join(cliRoot, "package.json"), "utf8")) as {
@@ -348,6 +352,7 @@ async function runPageCommand(action: "dev" | "build" | "deploy", args: string[]
   const binDirectory = join(cliRoot, "node_modules", ".bin");
   const env = {
     ...process.env,
+    ...extraEnv,
     APP_VERSION:
       process.env.APP_VERSION ??
       (packageManifest.version ? `v${packageManifest.version.replace(/^v/, "")}` : "dev"),
