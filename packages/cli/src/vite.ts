@@ -68,6 +68,7 @@ function cardifyLinkedUrls(html: string) {
 export function mimifuwaccContentEmbeds(
   options: Pick<TransformOptions, "twitter"> & {
     articleOgImages?: boolean;
+    articleOgImageCredentials?: { accountId?: string; apiToken?: string };
     contentAssets?: { sourceDir: string; outputDir?: string };
   } = {},
 ): Plugin {
@@ -169,7 +170,13 @@ export function mimifuwaccContentEmbeds(
         const results = await Promise.all(
           chunk.map(
             async ([fileName, data]) =>
-              [fileName, await screenshotArticleOgHtml(createArticleOgHtml(data))] as const,
+              [
+                fileName,
+                await screenshotArticleOgHtml(
+                  createArticleOgHtml(data),
+                  options.articleOgImageCredentials,
+                ),
+              ] as const,
           ),
         );
         for (const [fileName, image] of results) {
@@ -372,6 +379,10 @@ export function mimifuwaccContent(options: MimifuwaccContentOptions): PluginOpti
       collections: options.collections,
     }),
     mimifuwaccContentEmbeds({
+      articleOgImageCredentials: {
+        accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+        apiToken: process.env.CLOUDFLARE_API_TOKEN,
+      },
       contentAssets: { sourceDir: resolve(options.srcDir) },
     }),
     plugin,
