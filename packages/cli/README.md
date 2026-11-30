@@ -34,9 +34,11 @@ and styles as deployment. `content build` builds a static content preview for
 CI; Cloudflare Browser Rendering credentials enable article OG image generation. Set
 `OG_IMAGE_CACHE_DIR` to reuse generated images between builds.
 
-`content publish` builds the content with Ox Content and uploads embedded media and
-remote Open Graph image URLs to the configured R2 bucket. It then changes the
-active content revision. `web deploy` builds and deploys the bundled
+`content publish` builds the content with Ox Content and uploads embedded media,
+article images referenced by relative Markdown paths, and remote Open Graph image
+URLs to the configured R2 bucket. Keep an article's image files beside its Markdown
+file and reference them with paths such as `![Diagram](./diagram.png)`. It then
+changes the active content revision. `web deploy` builds and deploys the bundled
 `mimifuwa.cc` site using the current content repository's Markdown and JSON data.
 
 The `mimifuwa.cc` repository can run the bundled site directly with sample
