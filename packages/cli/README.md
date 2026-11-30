@@ -28,9 +28,10 @@ mimifuwacc content publish
 mimifuwacc web deploy --platform cloudflare
 ```
 
-`content dev` previews the current repository's Markdown through the bundled
-preview. `content build` builds a static content preview for CI; Cloudflare
-Browser Rendering credentials enable article OG image generation. Set
+`content dev` runs the bundled `mimifuwa.cc` site with the current repository's
+articles and `data/` directory, so local previews use the same site components
+and styles as deployment. `content build` builds a static content preview for
+CI; Cloudflare Browser Rendering credentials enable article OG image generation. Set
 `OG_IMAGE_CACHE_DIR` to reuse generated images between builds.
 
 `content publish` builds the content with Ox Content and uploads embedded media and
