@@ -78,6 +78,7 @@ jobs:
         env:
           CONTENT_DIR: ${{ github.workspace }}/content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
+          OG_IMAGE_CACHE_DIR: ${{ runner.temp }}/og-image-cache
         run: vp exec -- mimifuwacc content publish
 
       - name: Deploy SSG site

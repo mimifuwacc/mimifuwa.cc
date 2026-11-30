@@ -177,6 +177,7 @@ async function publishContent() {
     const collections = Object.fromEntries(
       Object.keys(options.collections).map((name) => [name, collectionModule.getCollection(name)]),
     );
+    await cacheArticleOgImages(collections);
     await writeContentPayload(outDir, collections);
   } finally {
     await server.close();
@@ -206,6 +207,49 @@ async function publishContent() {
     console.info(`Published content revision ${revision} for ${targetUrl.origin}`);
   } finally {
     await rm(outDir, { recursive: true, force: true });
+  }
+}
+
+async function cacheArticleOgImages(collections: Record<string, ContentEntry[]>) {
+  if (!process.env.OG_IMAGE_CACHE_DIR) return;
+
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !apiToken) {
+    throw new Error(
+      "Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to generate article OG images",
+    );
+  }
+
+  const entries = Object.entries(collections).flatMap(([section, articles]) => {
+    if (section !== "posts" && section !== "works") return [];
+    return articles.flatMap((article) => {
+      const path = article.path.replace(/^\/+|\/+$/g, "");
+      if (!path.startsWith(`${section}/`)) return [];
+      const frontmatter = article.frontmatter ?? {};
+      const date = frontmatter.date;
+      const tags =
+        section === "posts" ? frontmatter.tags : (frontmatter.technologies ?? frontmatter.tags);
+      return [
+        {
+          title: article.title,
+          date:
+            typeof date === "string" ? date : date instanceof Date ? date.toISOString() : undefined,
+          tags: Array.isArray(tags)
+            ? tags.filter((tag): tag is string => typeof tag === "string")
+            : undefined,
+          section: section as "posts" | "works",
+        },
+      ];
+    });
+  });
+
+  for (let offset = 0; offset < entries.length; offset += 4) {
+    await Promise.all(
+      entries
+        .slice(offset, offset + 4)
+        .map((data) => screenshotArticleOgHtml(createArticleOgHtml(data), { accountId, apiToken })),
+    );
   }
 }
 
@@ -305,6 +349,9 @@ async function collectPayload(outDir: string): Promise<PayloadFile[]> {
 }
 
 interface ContentEntry {
+  path: string;
+  title: string;
+  frontmatter?: Record<string, unknown>;
   html?: string;
 }
 
