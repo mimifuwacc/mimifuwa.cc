@@ -158,7 +158,7 @@ async function publishContent() {
         articleOgImages: false,
         contentAssets: {
           sourceDir: resolve(options.srcDir),
-          outputDir: join(outDir, "assets/ox-content-content"),
+          outputDir: join(outDir, "assets/content"),
         },
         twitter: {
           fetch: true,
@@ -284,7 +284,8 @@ async function collectPayload(outDir: string): Promise<PayloadFile[]> {
     .filter(
       ({ path }) =>
         path === "og-image-urls.json" ||
-        (/^assets\/ox-content-[a-zA-Z0-9._/-]+$/.test(path) && !path.split("/").includes("..")),
+        (/^assets\/(?:ox-content-[a-zA-Z0-9._/-]+|content\/[a-zA-Z0-9._/-]+)$/.test(path) &&
+          !path.split("/").includes("..")),
     );
 
   const required = ["og-image-urls.json"];
@@ -448,9 +449,7 @@ async function runContentSite({
     articleOgImages: false,
     contentAssets: {
       sourceDir: contentDir,
-      ...(assetStagingRoot
-        ? { outputDir: join(assetStagingRoot, "assets/ox-content-content") }
-        : {}),
+      ...(assetStagingRoot ? { outputDir: join(assetStagingRoot, "assets/content") } : {}),
     },
     twitter: { fetch: false, appearance: "full" },
   });
@@ -582,11 +581,10 @@ async function runContentSite({
   try {
     await rm(outputDir, { recursive: true, force: true });
     if (assetStagingRoot) {
-      await cp(
-        join(assetStagingRoot, "assets/ox-content-content"),
-        join(outputDir, "assets/ox-content-content"),
-        { recursive: true, force: true },
-      ).catch((error: NodeJS.ErrnoException) => {
+      await cp(join(assetStagingRoot, "assets/content"), join(outputDir, "assets/content"), {
+        recursive: true,
+        force: true,
+      }).catch((error: NodeJS.ErrnoException) => {
         if (error.code !== "ENOENT") throw error;
       });
     }

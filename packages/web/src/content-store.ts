@@ -16,8 +16,9 @@ export type ContentJsonResult<T> =
 export const isContentRevision = (value: unknown): value is string =>
   typeof value === "string" && revisionPattern.test(value);
 
-export const isOxContentAssetPath = (path: string) =>
-  /^assets\/ox-content-[a-zA-Z0-9._/-]+$/.test(path) && !path.includes("..");
+export const isPublishedContentAssetPath = (path: string) =>
+  /^assets\/(?:ox-content-[a-zA-Z0-9._/-]+|content\/[a-zA-Z0-9._/-]+)$/.test(path) &&
+  !path.split("/").includes("..");
 
 const contentKey = (revision: string, path: string) => `content/revisions/${revision}/${path}`;
 

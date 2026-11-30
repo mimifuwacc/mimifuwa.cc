@@ -38,7 +38,7 @@ const sortByDate = (entries: OxContentEntry[]) =>
     .map(({ entry }) => entry);
 export const rewriteContentAssetUrls = (html: string) => {
   const withLocalAssets = html.replace(
-    /(["'(])\/assets\/(ox-content-[^"')\s]+)/g,
+    /(["'(])\/assets\/((?:ox-content-[^"')\s]+|content\/[^"')\s]+))/g,
     "$1/api/content/assets/assets/$2",
   );
 

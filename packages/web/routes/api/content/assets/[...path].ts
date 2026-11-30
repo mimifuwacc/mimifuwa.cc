@@ -1,9 +1,9 @@
 import { defineHandler } from "void";
-import { isOxContentAssetPath, readActiveContentFile } from "@/content-store";
+import { isPublishedContentAssetPath, readActiveContentFile } from "@/content-store";
 
 export const GET = defineHandler(async (c) => {
   const path = (c.req.param("path") ?? "").replace(/^\/+/, "");
-  if (!isOxContentAssetPath(path)) return c.notFound();
+  if (!isPublishedContentAssetPath(path)) return c.notFound();
   const result = await readActiveContentFile(path);
   if (result.status !== "ready") return c.notFound();
   const headers = new Headers();
