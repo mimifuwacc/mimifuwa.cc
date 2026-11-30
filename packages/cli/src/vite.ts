@@ -1,3 +1,5 @@
+import { copyFile, mkdir, readFile } from "node:fs/promises";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { oxContent, transformAllPlugins } from "@ox-content/vite-plugin";
 import type { Plugin, PluginOption, ViteDevServer } from "vite";
 import { defineMimifuwaccContentConfig, mimifuwaccContentOptions } from "./config.js";
@@ -64,15 +66,24 @@ function cardifyLinkedUrls(html: string) {
 
 /** Ox Content's native collection HTML omits its built-in embed transform. */
 export function mimifuwaccContentEmbeds(
-  options: Pick<TransformOptions, "twitter"> & { articleOgImages?: boolean } = {},
+  options: Pick<TransformOptions, "twitter"> & {
+    articleOgImages?: boolean;
+    contentAssets?: { sourceDir: string; outputDir?: string };
+  } = {},
 ): Plugin {
   const twitter = options.twitter ?? defaultTweetOptions;
   const articleOgImages = options.articleOgImages !== false;
+  const contentAssets = options.contentAssets;
   const generatedImages = new Map<string, Buffer>();
   const articleOgData = (sharedArticleOgData.__mimifuwaContentArticleOgData ??= new Map());
+  let isDevServer = false;
   return {
     name: "mimifuwacc-content-embeds",
     configureServer(server: ViteDevServer) {
+      isDevServer = server.config.command === "serve";
+      if (contentAssets && isDevServer && !contentAssets.outputDir) {
+        server.middlewares.use(createLocalContentAssetMiddleware(contentAssets.sourceDir));
+      }
       server.middlewares.use((request, response, next) => {
         const pathname = new URL(request.url ?? "/", "http://localhost").pathname.slice(1);
         const previewPath = pathname.replace(/^__og\//, "og/").replace(/\.html$/, ".png");
@@ -97,10 +108,10 @@ export function mimifuwaccContentEmbeds(
       const collections = JSON.parse(code.slice(jsonStart, end)) as Record<
         string,
         {
-          path: string;
           title: string;
           description?: string;
           html?: string;
+          path: string;
           frontmatter?: Record<string, unknown>;
         }[]
       >;
@@ -114,6 +125,14 @@ export function mimifuwaccContentEmbeds(
             if (entry.html) {
               const html = cardifyLinkedUrls(entry.html);
               entry.html = await transformAllPlugins(html, { openGraph: true, twitter });
+              if (contentAssets) {
+                entry.html = await rewriteLocalContentImages(
+                  entry.html,
+                  entry.path,
+                  contentAssets,
+                  isDevServer && !contentAssets.outputDir,
+                );
+              }
             }
             if (articleOgImages && (section === "posts" || section === "works")) {
               const contentPath = entry.path.replace(/^\/+|\/+$/g, "");
@@ -170,6 +189,158 @@ export function mimifuwaccContentEmbeds(
   };
 }
 
+const localContentAssetsPath = "/__mimifuwacc/content-assets/";
+const publishedContentAssetsPath = "/assets/ox-content-content/";
+
+export function createLocalContentAssetMiddleware(sourceDir: string) {
+  const contentRoot = resolve(sourceDir);
+  return (
+    request: { url?: string },
+    response: {
+      statusCode: number;
+      setHeader(name: string, value: string): void;
+      end(contents?: Uint8Array | string): void;
+    },
+    next: (error?: Error) => void,
+  ) => {
+    const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+    if (!pathname.startsWith(localContentAssetsPath)) return next();
+
+    let relativePath: string;
+    try {
+      relativePath = decodeURIComponent(pathname.slice(localContentAssetsPath.length));
+    } catch {
+      response.statusCode = 400;
+      response.end("Invalid asset path");
+      return;
+    }
+
+    const file = resolve(contentRoot, relativePath);
+    const fromRoot = relative(contentRoot, file);
+    if (!fromRoot || fromRoot.startsWith(`..${sep}`) || fromRoot === "..") {
+      response.statusCode = 404;
+      response.end();
+      return;
+    }
+    void readFile(file).then(
+      (contents) => {
+        response.statusCode = 200;
+        response.setHeader("content-type", contentTypeForPath(file));
+        response.setHeader("cache-control", "no-store");
+        response.end(contents);
+      },
+      () => {
+        response.statusCode = 404;
+        response.end();
+      },
+    );
+  };
+}
+
+async function rewriteLocalContentImages(
+  html: string,
+  entryPath: string,
+  options: NonNullable<Parameters<typeof mimifuwaccContentEmbeds>[0]>["contentAssets"],
+  useLocalAssetRoute: boolean,
+) {
+  if (!options) return html;
+  const contentRoot = resolve(options.sourceDir);
+  const documentBase = resolve(contentRoot, entryPath.replace(/^\/+|\/+$/g, ""));
+  const documentRelativePath = relative(contentRoot, documentBase);
+  if (
+    !documentRelativePath ||
+    documentRelativePath.startsWith(`..${sep}`) ||
+    documentRelativePath === ".."
+  ) {
+    throw new Error(`Article path ${JSON.stringify(entryPath)} escapes the content directory`);
+  }
+  const documentFile = await findContentDocument(documentBase);
+  const imageTags = [...html.matchAll(/<img\b[^>]*>/gi)];
+  let result = html;
+
+  for (const match of imageTags.reverse()) {
+    const tag = match[0];
+    const src = tag.match(/\bsrc=(['"])(.*?)\1/i);
+    if (!src) continue;
+    const originalUrl = src[2].replace(/&amp;/g, "&");
+    if (!originalUrl.startsWith("./") && !originalUrl.startsWith("../")) continue;
+
+    const suffixIndex = originalUrl.search(/[?#]/);
+    const pathname = suffixIndex < 0 ? originalUrl : originalUrl.slice(0, suffixIndex);
+    const suffix = suffixIndex < 0 ? "" : originalUrl.slice(suffixIndex);
+    let decodedPath: string;
+    try {
+      decodedPath = decodeURIComponent(pathname);
+    } catch {
+      throw new Error(`Invalid local image URL ${JSON.stringify(originalUrl)} in ${entryPath}`);
+    }
+    const imageFile = resolve(dirname(documentFile), decodedPath);
+    const relativeFile = relative(contentRoot, imageFile);
+    if (!relativeFile || relativeFile.startsWith(`..${sep}`) || relativeFile === "..") {
+      throw new Error(`Local image ${JSON.stringify(originalUrl)} escapes the content directory`);
+    }
+    const assetPath = relativeFile.split(sep).join("/");
+    const publicPath = useLocalAssetRoute ? localContentAssetsPath : publishedContentAssetsPath;
+    const publicUrl = `${publicPath}${assetPath
+      .split("/")
+      .map(encodeURIComponent)
+      .join("/")}${suffix}`;
+
+    if (options.outputDir) {
+      const outputFile = join(options.outputDir, ...assetPath.split("/"));
+      await mkdir(dirname(outputFile), { recursive: true });
+      await copyFile(imageFile, outputFile);
+    }
+
+    const quote = src[1];
+    const rewrittenTag = tag.replace(
+      src[0],
+      `src=${quote}${publicUrl.replace(/&/g, "&amp;")}${quote}`,
+    );
+    const start = match.index ?? 0;
+    result = `${result.slice(0, start)}${rewrittenTag}${result.slice(start + tag.length)}`;
+  }
+
+  return result;
+}
+
+async function findContentDocument(basePath: string) {
+  for (const extension of [".md", ".mdx", ".markdown"]) {
+    const file = `${basePath}${extension}`;
+    try {
+      await readFile(file);
+      return file;
+    } catch {
+      // Try the next supported article extension.
+    }
+  }
+  throw new Error(`Could not find the Markdown source for ${basePath}`);
+}
+
+export function contentTypeForPath(filePath: string) {
+  switch (extname(filePath).toLowerCase()) {
+    case ".avif":
+      return "image/avif";
+    case ".bmp":
+      return "image/bmp";
+    case ".gif":
+      return "image/gif";
+    case ".ico":
+      return "image/vnd.microsoft.icon";
+    case ".jpeg":
+    case ".jpg":
+      return "image/jpeg";
+    case ".png":
+      return "image/png";
+    case ".svg":
+      return "image/svg+xml";
+    case ".webp":
+      return "image/webp";
+    default:
+      return "application/octet-stream";
+  }
+}
+
 /** Configure Ox Content and publishing metadata for `mimifuwacc publish`. */
 export function mimifuwaccContent(options: MimifuwaccContentOptions): PluginOption[] {
   const plugin: MimifuwaccContentPlugin = {
@@ -200,7 +371,9 @@ export function mimifuwaccContent(options: MimifuwaccContentOptions): PluginOpti
       },
       collections: options.collections,
     }),
-    mimifuwaccContentEmbeds(),
+    mimifuwaccContentEmbeds({
+      contentAssets: { sourceDir: resolve(options.srcDir) },
+    }),
     plugin,
   ];
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { execFileSync, spawn } from "node:child_process";
 import { Command } from "commander";
 import { createRequire } from "node:module";
@@ -16,7 +16,11 @@ import {
 } from "vite";
 import { mimifuwaccContentOptions, type MimifuwaccContentOptions } from "./config.js";
 import { createArticleOgHtml, screenshotArticleOgHtml } from "./og-image.js";
-import { mimifuwaccContentEmbeds } from "./vite.js";
+import {
+  contentTypeForPath,
+  createLocalContentAssetMiddleware,
+  mimifuwaccContentEmbeds,
+} from "./vite.js";
 
 const cliRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const packagedWebRoot = join(cliRoot, "web");
@@ -152,6 +156,10 @@ async function publishContent() {
       }),
       mimifuwaccContentEmbeds({
         articleOgImages: false,
+        contentAssets: {
+          sourceDir: resolve(options.srcDir),
+          outputDir: join(outDir, "assets/ox-content-content"),
+        },
         twitter: {
           fetch: true,
           appearance: "full",
@@ -291,7 +299,7 @@ async function collectPayload(outDir: string): Promise<PayloadFile[]> {
     file,
     contentType: path.endsWith(".json")
       ? "application/json; charset=utf-8"
-      : "application/octet-stream",
+      : contentTypeForPath(file),
   }));
 }
 
@@ -434,8 +442,16 @@ async function runContentSite({
       works: { source: "works/**/*", include: ["html"] },
     },
   });
+  const assetStagingRoot =
+    action === "build" ? await mkdtemp(join(tmpdir(), "mimifuwacc-assets-")) : undefined;
   const contentTransform = mimifuwaccContentEmbeds({
     articleOgImages: false,
+    contentAssets: {
+      sourceDir: contentDir,
+      ...(assetStagingRoot
+        ? { outputDir: join(assetStagingRoot, "assets/ox-content-content") }
+        : {}),
+    },
     twitter: { fetch: false, appearance: "full" },
   });
   const contentServer = await createServer({
@@ -475,6 +491,9 @@ async function runContentSite({
   const sitePlugin: Plugin = {
     name: "@mimifuwa.cc/cli:content-site",
     configureServer(server) {
+      if (action === "dev") {
+        server.middlewares.use(createLocalContentAssetMiddleware(contentDir));
+      }
       server.watcher.add(contentDir);
       server.middlewares.use((request, response, next) => {
         const pathname = new URL(request.url ?? "/", "http://localhost").pathname.slice(1);
@@ -562,13 +581,22 @@ async function runContentSite({
 
   try {
     await rm(outputDir, { recursive: true, force: true });
+    if (assetStagingRoot) {
+      await cp(
+        join(assetStagingRoot, "assets/ox-content-content"),
+        join(outputDir, "assets/ox-content-content"),
+        { recursive: true, force: true },
+      ).catch((error: NodeJS.ErrnoException) => {
+        if (error.code !== "ENOENT") throw error;
+      });
+    }
     await viteBuild({
       configFile: false,
       root: templateRoot,
       base: "/",
       publicDir: false,
       plugins: [sitePlugin],
-      build: { outDir: outputDir, emptyOutDir: true },
+      build: { outDir: outputDir, emptyOutDir: false },
     });
     const indexHtml = await readFile(join(outputDir, "index.html"));
     for (const section of ["posts", "works"] as const) {
@@ -583,6 +611,7 @@ async function runContentSite({
     }
   } finally {
     await contentServer.close();
+    if (assetStagingRoot) await rm(assetStagingRoot, { recursive: true, force: true });
   }
 }
 
