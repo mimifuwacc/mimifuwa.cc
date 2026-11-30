@@ -40,7 +40,7 @@ content
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       throw new Error("--port must be an integer between 1 and 65535");
     }
-    await runPageCommand("dev", ["--port", String(port)], bundledSiteRoot, {
+    await runPageCommand("dev", ["--host", "localhost", "--port", String(port)], bundledSiteRoot, {
       CONTENT_DIR: resolve(options.content),
       CONTENT_DATA_DIR: resolve("data"),
       DEPLOY_ENV: "local",
