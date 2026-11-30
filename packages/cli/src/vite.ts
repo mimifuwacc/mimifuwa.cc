@@ -190,7 +190,7 @@ export function mimifuwaccContentEmbeds(
 }
 
 const localContentAssetsPath = "/__mimifuwacc/content-assets/";
-const publishedContentAssetsPath = "/assets/ox-content-content/";
+const publishedContentAssetsPath = "/assets/content/";
 
 export function createLocalContentAssetMiddleware(sourceDir: string) {
   const contentRoot = resolve(sourceDir);
