@@ -83,7 +83,13 @@ export function createArticleOgHtml({
 </html>`;
 }
 
-export async function screenshotArticleOgHtml(html: string) {
+export async function screenshotArticleOgHtml(
+  html: string,
+  credentials: { accountId?: string; apiToken?: string } = {
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+    apiToken: process.env.CLOUDFLARE_API_TOKEN,
+  },
+) {
   const cacheDir = process.env.OG_IMAGE_CACHE_DIR;
   const signature = createHash("sha256").update(rendererVersion).update(html).digest("hex");
   const cacheName = createHash("sha256").update(html).digest("hex");
@@ -98,8 +104,7 @@ export async function screenshotArticleOgHtml(html: string) {
     }
   }
 
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const apiToken = process.env.CLOUDFLARE_API_TOKEN;
+  const { accountId, apiToken } = credentials;
   if (!accountId || !apiToken) return undefined;
 
   const response = await fetch(
