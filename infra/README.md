@@ -50,8 +50,11 @@ Worker scripts.
    Add them as repository secrets `TF_STATE_ACCESS_KEY_ID` and
    `TF_STATE_SECRET_ACCESS_KEY` in both `mimifuwa.cc` and
    `mimifuwa.cc-content`.
-5. Add `CLOUDFLARE_ZONE_ID` as a variable to the site's
-   `preview` environment. Terraform will manage it after the first apply.
+5. Ensure the site's repository variables (`SITE_URL`,
+   `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`,
+   `CLOUDFLARE_WORKER_NAME`, and `CONTENT_BUCKET`) are present before the first
+   plan so Terraform can import and manage them. The Terraform import blocks
+   adopt existing repository variables; future changes are managed by Terraform.
 6. Move the existing local state into R2. If this checkout has the existing
    `terraform.tfstate`, run:
 
@@ -125,20 +128,24 @@ tofu plan
 tofu apply
 ```
 
-Set the preview token for GitHub Actions without putting it in Terraform
-state. This is a separate copy of the token stored in 1Password for local use;
-Actions cannot use your desktop 1Password session:
+Set `CLOUDFLARE_API_TOKEN` as a repository secret in `mimifuwa.cc` without
+putting it in Terraform state. This is a separate copy of the token stored in
+1Password for local use; Actions cannot use your desktop 1Password session.
+The preview workflow uses this repository secret while keeping the `preview`
+environment for GitHub deployment tracking:
 
 ```sh
-gh secret set CLOUDFLARE_API_TOKEN --repo mimifuwacc/mimifuwa.cc --env preview
+gh secret set CLOUDFLARE_API_TOKEN --repo mimifuwacc/mimifuwa.cc
 ```
 
 `gh secret set` prompts for the value securely or reads it from standard input.
 
-The GitHub provider can manage environment variables but cannot retrieve
+The GitHub provider can manage repository variables but cannot retrieve
 secret values. Keep `CLOUDFLARE_API_TOKEN` out of Terraform state. For local
-commands, `op run` reads it from 1Password; for GitHub Actions, add it with
-`gh secret set` as shown above.
+commands, `op run` reads it from 1Password; for GitHub Actions, add the
+repository secret with `gh secret set` as shown above. The content repository
+also needs its own repository-level `CLOUDFLARE_API_TOKEN` secret for its
+deployment workflows.
 
 ## Shared production environment module
 
