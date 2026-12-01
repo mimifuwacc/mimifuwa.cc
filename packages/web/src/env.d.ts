@@ -10,3 +10,4 @@ declare module "*.css";
 declare const __APP_VERSION__: string;
 declare const __SITE_ORIGIN__: string;
 declare const __DEPLOY_ENV__: string;
+declare const __CONTENT_REVISION__: string;
