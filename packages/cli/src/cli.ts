@@ -62,6 +62,7 @@ content
 content
   .command("publish")
   .description("Publish article assets to the configured R2 bucket")
+  .option("--no-activate", "Publish this revision without changing the active content revision")
   .action(publishContent);
 
 const web = program.command("web").description("Work with the bundled mimifuwa.cc website");
@@ -84,7 +85,7 @@ for (const action of ["dev", "build", "deploy"] as const) {
     });
 }
 
-async function publishContent() {
+async function publishContent(publishOptions: { activate: boolean } = { activate: true }) {
   const configFile = join(bundledSiteRoot, "vite.config.ts");
   const loaded = await loadConfigFromFile(
     { command: "build", mode: "production" },
@@ -193,14 +194,20 @@ async function publishContent() {
       console.info(`Uploaded ${file.path}`);
     }
 
-    const manifest = join(outDir, "active-revision.json");
-    await writeFile(manifest, `${JSON.stringify({ revision })}\n`);
-    uploadObject(appRoot, env, bucket, "content/active-revision.json", {
-      path: "content/active-revision.json",
-      file: manifest,
-      contentType: "application/json; charset=utf-8",
-    });
-    console.info(`Published content revision ${revision} for ${targetUrl.origin}`);
+    if (publishOptions.activate) {
+      const manifest = join(outDir, "active-revision.json");
+      await writeFile(manifest, `${JSON.stringify({ revision })}\n`);
+      uploadObject(appRoot, env, bucket, "content/active-revision.json", {
+        path: "content/active-revision.json",
+        file: manifest,
+        contentType: "application/json; charset=utf-8",
+      });
+      console.info(`Published active content revision ${revision} for ${targetUrl.origin}`);
+    } else {
+      console.info(
+        `Published content revision ${revision} for ${targetUrl.origin} without activating it`,
+      );
+    }
   } finally {
     await rm(outDir, { recursive: true, force: true });
   }

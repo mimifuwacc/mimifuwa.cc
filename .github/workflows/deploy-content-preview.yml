@@ -92,7 +92,7 @@ jobs:
         env:
           CONTENT_DIR: ${{ github.workspace }}/content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
-        run: vp exec -- mimifuwacc content publish
+        run: vp exec -- mimifuwacc content publish --no-activate
 
   cleanup:
     if: inputs.operation == 'cleanup'

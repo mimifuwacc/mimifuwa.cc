@@ -40,9 +40,10 @@ Cloudflare Browser Rendering credentials enable article OG image generation. Set
 
 `content publish` builds the content with Ox Content and uploads embedded media,
 article images referenced by relative Markdown paths, and remote Open Graph image
-URLs to the configured R2 bucket. Keep an article's image files beside its Markdown
-file and reference them with paths such as `![Diagram](./diagram.png)`. It then
-changes the active content revision. `web deploy` builds and deploys the bundled
+URLs to the configured R2 bucket, then activates that revision. Pass `--no-activate`
+to upload a revision for an isolated preview without changing the active content.
+Keep an article's image files beside its Markdown file and reference them with
+paths such as `![Diagram](./diagram.png)`. `web deploy` builds and deploys the bundled
 `mimifuwa.cc` site using the current content repository's Markdown and JSON data.
 
 The `mimifuwa.cc` repository can run the bundled site directly with sample
