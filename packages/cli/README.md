@@ -30,7 +30,10 @@ mimifuwacc web deploy --platform cloudflare
 
 `content dev` runs the bundled `mimifuwa.cc` site with the current repository's
 articles and `data/` directory, so local previews use the same site components
-and styles as deployment. `content build` builds a static content preview for
+and styles as deployment. It watches local article image files and refreshes the
+preview when one changes. Open Graph and Twitter metadata are cached under
+`.cache/ox-content/` between local runs, so repeated starts do not refetch every
+embed. `content build` builds a static content preview for
 CI; Cloudflare Browser Rendering credentials enable article OG image generation. Set
 `OG_IMAGE_CACHE_DIR` to reuse generated images between builds.
 

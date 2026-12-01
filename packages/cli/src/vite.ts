@@ -10,6 +10,7 @@ type TransformOptions = NonNullable<Parameters<typeof transformAllPlugins>[1]>;
 type TweetOptions = NonNullable<TransformOptions["twitter"]>;
 
 const defaultTweetOptions = { fetch: true, appearance: "full" } satisfies TweetOptions;
+const contentImageExtensions = /\.(?:avif|bmp|gif|ico|jpe?g|png|svg|webp)$/i;
 
 export interface MimifuwaccContentOptions {
   /** Public URL of the site that serves the published content. */
@@ -84,6 +85,27 @@ export function mimifuwaccContentEmbeds(
       isDevServer = server.config.command === "serve";
       if (contentAssets && isDevServer && !contentAssets.outputDir) {
         server.middlewares.use(createLocalContentAssetMiddleware(contentAssets.sourceDir));
+        const contentRoot = resolve(contentAssets.sourceDir);
+        server.watcher.add(contentRoot);
+        let reloadTimer: ReturnType<typeof setTimeout> | undefined;
+        server.watcher.on("all", (event, file) => {
+          if (event !== "add" && event !== "change" && event !== "unlink") return;
+          if (!contentImageExtensions.test(file)) return;
+          const relativePath = relative(contentRoot, resolve(file));
+          if (
+            relativePath === ".." ||
+            relativePath.startsWith(`..${sep}`) ||
+            relativePath.startsWith(`${sep}`)
+          ) {
+            return;
+          }
+
+          // Article images are served from the content checkout rather than
+          // imported as Vite modules, so Vite cannot invalidate them itself.
+          // Reload once after an editor's atomic save finishes.
+          if (reloadTimer) clearTimeout(reloadTimer);
+          reloadTimer = setTimeout(() => server.ws.send({ type: "full-reload" }), 50);
+        });
       }
       server.middlewares.use((request, response, next) => {
         const pathname = new URL(request.url ?? "/", "http://localhost").pathname.slice(1);
@@ -350,6 +372,10 @@ export function contentTypeForPath(filePath: string) {
 
 /** Configure Ox Content and publishing metadata for `mimifuwacc publish`. */
 export function mimifuwaccContent(options: MimifuwaccContentOptions): PluginOption[] {
+  const localCacheDir =
+    process.env.DEPLOY_ENV === "local"
+      ? join(dirname(resolve(options.srcDir)), ".cache/ox-content")
+      : undefined;
   const plugin: MimifuwaccContentPlugin = {
     ...defineMimifuwaccContentConfig(options),
     configResolved(config) {
@@ -369,9 +395,22 @@ export function mimifuwaccContent(options: MimifuwaccContentOptions): PluginOpti
       containers: { types: { message: { title: "Info" } } },
       embeds: {
         github: true,
-        openGraph: true,
+        openGraph: localCacheDir
+          ? {
+              timeout: 5000,
+              persistCache: true,
+              cacheDir: join(localCacheDir, "ogp"),
+            }
+          : true,
         twitter: {
           ...defaultTweetOptions,
+          ...(localCacheDir
+            ? {
+                timeout: 5000,
+                persistCache: true,
+                cacheDir: join(localCacheDir, "twitter"),
+              }
+            : {}),
           mediaOutputDir: "public/ox-content/twitter",
           mediaPublicPath: "/ox-content/twitter",
         },
