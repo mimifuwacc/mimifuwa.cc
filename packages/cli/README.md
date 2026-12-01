@@ -33,8 +33,9 @@ articles and `data/` directory, so local previews use the same site components
 and styles as deployment. It watches local article image files and refreshes the
 preview when one changes. Open Graph and Twitter metadata are cached under
 `.cache/ox-content/` between local runs, so repeated starts do not refetch every
-embed. `content build` builds a static content preview for
-CI; Cloudflare Browser Rendering credentials enable article OG image generation. Set
+embed. `content build` runs the bundled site's production build against the
+current repository's articles and data, so CI checks the same app that is deployed.
+Cloudflare Browser Rendering credentials enable article OG image generation. Set
 `OG_IMAGE_CACHE_DIR` to reuse generated images between builds.
 
 `content publish` builds the content with Ox Content and uploads embedded media,
