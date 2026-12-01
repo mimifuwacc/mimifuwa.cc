@@ -23,6 +23,11 @@ export const isPublishedContentAssetPath = (path: string) =>
 const contentKey = (revision: string, path: string) => `content/revisions/${revision}/${path}`;
 
 export async function readActiveContentFile(path: string): Promise<ContentFileResult> {
+  if (isContentRevision(__CONTENT_REVISION__)) {
+    const object = await storage.get(contentKey(__CONTENT_REVISION__, path));
+    return object ? { status: "ready", object } : { status: "missing" };
+  }
+
   const manifest = await storage.get("content/active-revision.json");
   if (!manifest) return { status: "unpublished" };
 

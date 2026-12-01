@@ -34,6 +34,7 @@ const config = {
     __DEPLOY_ENV__: JSON.stringify(process.env.DEPLOY_ENV ?? "local"),
     __SITE_ORIGIN__: JSON.stringify(process.env.SITE_URL ?? ""),
     __APP_VERSION__: JSON.stringify(appVersion),
+    __CONTENT_REVISION__: JSON.stringify(process.env.CONTENT_REVISION ?? ""),
   },
   resolve: {
     alias: {
