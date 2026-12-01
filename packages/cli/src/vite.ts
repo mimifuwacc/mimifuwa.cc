@@ -402,6 +402,9 @@ export function contentTypeForPath(filePath: string) {
 
 /** Configure Ox Content and publishing metadata for `mimifuwacc publish`. */
 export function mimifuwaccContent(options: MimifuwaccContentOptions): PluginOption[] {
+  // Keep the first content preview responsive when external sites are slow.
+  // Cached Open Graph and Twitter metadata is still used immediately.
+  const localEmbedTimeout = 1_500;
   const localCacheDir =
     process.env.DEPLOY_ENV === "local"
       ? join(dirname(resolve(options.srcDir)), ".cache/ox-content")
@@ -427,7 +430,7 @@ export function mimifuwaccContent(options: MimifuwaccContentOptions): PluginOpti
         github: true,
         openGraph: localCacheDir
           ? {
-              timeout: 5000,
+              timeout: localEmbedTimeout,
               persistCache: true,
               cacheDir: join(localCacheDir, "ogp"),
             }
@@ -436,7 +439,7 @@ export function mimifuwaccContent(options: MimifuwaccContentOptions): PluginOpti
           ...defaultTweetOptions,
           ...(localCacheDir
             ? {
-                timeout: 5000,
+                timeout: localEmbedTimeout,
                 persistCache: true,
                 cacheDir: join(localCacheDir, "twitter"),
               }
