@@ -83,16 +83,19 @@ jobs:
         working-directory: site
         run: vp run --filter @mimifuwacc/mimifuwa.cc-cli build
 
-      - name: Deploy preview Worker
-        working-directory: site
-        run: vp exec -- mimifuwacc web deploy --platform cloudflare
-
       - name: Publish preview content
         working-directory: site
         env:
           CONTENT_DIR: ${{ github.workspace }}/content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
         run: vp exec -- mimifuwacc content publish --no-activate
+
+      - name: Deploy preview Worker
+        working-directory: site
+        env:
+          CONTENT_DIR: ${{ github.workspace }}/content/articles
+          CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
+        run: vp exec -- mimifuwacc web deploy --platform cloudflare
 
   cleanup:
     if: inputs.operation == 'cleanup'
