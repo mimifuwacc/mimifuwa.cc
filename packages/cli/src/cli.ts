@@ -1,26 +1,16 @@
 #!/usr/bin/env node
 import { existsSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { execFileSync, spawn } from "node:child_process";
 import { Command } from "commander";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import {
-  build as viteBuild,
-  createServer,
-  loadConfigFromFile,
-  type Plugin,
-  type PluginOption,
-} from "vite";
+import { createServer, loadConfigFromFile, type PluginOption } from "vite";
 import { mimifuwaccContentOptions, type MimifuwaccContentOptions } from "./config.js";
 import { createArticleOgHtml, screenshotArticleOgHtml } from "./og-image.js";
-import {
-  contentTypeForPath,
-  createLocalContentAssetMiddleware,
-  mimifuwaccContentEmbeds,
-} from "./vite.js";
+import { contentTypeForPath, mimifuwaccContentEmbeds } from "./vite.js";
 
 const cliRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const packagedWebRoot = join(cliRoot, "web");
@@ -38,34 +28,41 @@ content
   .command("dev")
   .description("Preview articles from the current directory")
   .option("--content <directory>", "Article directory", "articles")
+  .option("--data <directory>", "Content data directory", "data")
   .option("--port <port>", "Preview server port", "5173")
-  .action(async (options: { content: string; port: string }) => {
+  .action(async (options: { content: string; data: string; port: string }) => {
     const port = Number(options.port);
     if (!Number.isInteger(port) || port < 1 || port > 65535) {
       throw new Error("--port must be an integer between 1 and 65535");
     }
     await runPageCommand("dev", ["--host", "localhost", "--port", String(port)], bundledSiteRoot, {
       CONTENT_DIR: resolve(options.content),
-      CONTENT_DATA_DIR: resolve("data"),
+      CONTENT_DATA_DIR: resolve(options.data),
       DEPLOY_ENV: "local",
     });
   });
 content
   .command("build")
-  .description("Build a static preview of the current articles")
+  .description("Build the website with the current articles")
   .option("--content <directory>", "Article directory", "articles")
+  .option("--data <directory>", "Content data directory", "data")
   .option("--output <directory>", "Build output directory", "dist")
-  .action(async (options: { content: string; output: string }) => {
-    await runContentSite({
-      action: "build",
-      contentDir: resolve(options.content),
-      outputDir: resolve(options.output),
-      port: 5173,
-    });
+  .action(async (options: { content: string; data: string; output: string }) => {
+    await runPageCommand(
+      "build",
+      ["--outDir", resolve(options.output), "--emptyOutDir"],
+      bundledSiteRoot,
+      {
+        CONTENT_DIR: resolve(options.content),
+        CONTENT_DATA_DIR: resolve(options.data),
+        DEPLOY_ENV: "local",
+      },
+    );
   });
 content
   .command("publish")
   .description("Publish article assets to the configured R2 bucket")
+  .option("--no-activate", "Publish this revision without changing the active content revision")
   .action(publishContent);
 
 const web = program.command("web").description("Work with the bundled mimifuwa.cc website");
@@ -88,7 +85,7 @@ for (const action of ["dev", "build", "deploy"] as const) {
     });
 }
 
-async function publishContent() {
+async function publishContent(publishOptions: { activate: boolean } = { activate: true }) {
   const configFile = join(bundledSiteRoot, "vite.config.ts");
   const loaded = await loadConfigFromFile(
     { command: "build", mode: "production" },
@@ -197,14 +194,20 @@ async function publishContent() {
       console.info(`Uploaded ${file.path}`);
     }
 
-    const manifest = join(outDir, "active-revision.json");
-    await writeFile(manifest, `${JSON.stringify({ revision })}\n`);
-    uploadObject(appRoot, env, bucket, "content/active-revision.json", {
-      path: "content/active-revision.json",
-      file: manifest,
-      contentType: "application/json; charset=utf-8",
-    });
-    console.info(`Published content revision ${revision} for ${targetUrl.origin}`);
+    if (publishOptions.activate) {
+      const manifest = join(outDir, "active-revision.json");
+      await writeFile(manifest, `${JSON.stringify({ revision })}\n`);
+      uploadObject(appRoot, env, bucket, "content/active-revision.json", {
+        path: "content/active-revision.json",
+        file: manifest,
+        contentType: "application/json; charset=utf-8",
+      });
+      console.info(`Published active content revision ${revision} for ${targetUrl.origin}`);
+    } else {
+      console.info(
+        `Published content revision ${revision} for ${targetUrl.origin} without activating it`,
+      );
+    }
   } finally {
     await rm(outDir, { recursive: true, force: true });
   }
@@ -433,264 +436,5 @@ async function runPageCommand(
       else
         rejectPromise(new Error(`${executable} ${commandArgs.join(" ")} exited with code ${code}`));
     });
-  });
-}
-
-interface SiteEntry {
-  path: string;
-  title: string;
-  description?: string;
-  html?: string;
-  frontmatter?: Record<string, unknown>;
-}
-
-interface SitePage {
-  title: string;
-  description?: string;
-  date?: string;
-  tags: string[];
-  technologies: string[];
-  url: string;
-  ogImage: string;
-  ogPreview: string;
-  html: string;
-}
-
-async function runContentSite({
-  action,
-  contentDir,
-  outputDir,
-  port,
-}: {
-  action: "dev" | "build";
-  contentDir: string;
-  outputDir: string;
-  port: number;
-}) {
-  const root = process.cwd();
-  const templateRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../site");
-  const requireFromCli = createRequire(import.meta.url);
-  const oxContentPath = requireFromCli.resolve("@ox-content/vite-plugin");
-  const { oxContent } = (await import(pathToFileURL(oxContentPath).href)) as {
-    oxContent: (options: Record<string, unknown>) => PluginOption;
-  };
-  const contentPlugin = oxContent({
-    srcDir: contentDir,
-    ssg: false,
-    search: false,
-    docs: false,
-    ogViewer: false,
-    highlight: true,
-    gfm: true,
-    cards: true,
-    containers: { types: { message: { title: "Info" } } },
-    embeds: { github: true, openGraph: true, twitter: { fetch: false, appearance: "full" } },
-    collections: {
-      posts: { source: "posts/**/*", include: ["html"] },
-      works: { source: "works/**/*", include: ["html"] },
-    },
-  });
-  const assetStagingRoot =
-    action === "build" ? await mkdtemp(join(tmpdir(), "mimifuwacc-assets-")) : undefined;
-  const contentTransform = mimifuwaccContentEmbeds({
-    articleOgImages: false,
-    contentAssets: {
-      sourceDir: contentDir,
-      ...(assetStagingRoot ? { outputDir: join(assetStagingRoot, "assets/content") } : {}),
-    },
-    twitter: { fetch: false, appearance: "full" },
-  });
-  const contentServer = await createServer({
-    configFile: false,
-    root,
-    logLevel: "error",
-    server: { middlewareMode: true, hmr: false },
-    appType: "custom",
-    plugins: [contentPlugin, contentTransform],
-  });
-  contentServer.watcher.add(contentDir);
-  let pages: Record<"posts" | "works", SitePage[]> = { posts: [], works: [] };
-  const loadPages = async () => {
-    const module = (await contentServer.ssrLoadModule("virtual:ox-content/collections")) as {
-      getCollection(name: string): SiteEntry[];
-    };
-    pages = {
-      posts: mapSiteEntries(module.getCollection("posts"), "posts"),
-      works: mapSiteEntries(module.getCollection("works"), "works"),
-    };
-  };
-  await loadPages();
-
-  const ogData = (pathname: string) => {
-    const page = [...pages.posts, ...pages.works].find((entry) => entry.ogImage === `/${pathname}`);
-    if (!page) return undefined;
-    const section: "posts" | "works" = page.url.startsWith("/works/") ? "works" : "posts";
-    return {
-      title: page.title,
-      date: page.date,
-      tags: section === "works" && page.technologies.length ? page.technologies : page.tags,
-      section,
-    };
-  };
-  const content = () => JSON.stringify(pages);
-  const images = new Map<string, Buffer>();
-  const sitePlugin: Plugin = {
-    name: "@mimifuwa.cc/cli:content-site",
-    configureServer(server) {
-      if (action === "dev") {
-        server.middlewares.use(createLocalContentAssetMiddleware(contentDir));
-      }
-      server.watcher.add(contentDir);
-      server.middlewares.use((request, response, next) => {
-        const pathname = new URL(request.url ?? "/", "http://localhost").pathname.slice(1);
-        if (pathname === "__mimifuwacc/content.json") {
-          response.statusCode = 200;
-          response.setHeader("content-type", "application/json; charset=utf-8");
-          response.setHeader("cache-control", "no-store");
-          response.end(content());
-          return;
-        }
-        const previewMatch = pathname.match(/^__og\/(posts|works)\/(.+)\.html$/);
-        if (previewMatch) {
-          const data = ogData(`og/${previewMatch[1]}/${previewMatch[2]}.png`);
-          if (!data) return next();
-          response.statusCode = 200;
-          response.setHeader("content-type", "text/html; charset=utf-8");
-          response.setHeader("cache-control", "no-store");
-          response.end(createArticleOgHtml(data));
-          return;
-        }
-        next();
-      });
-    },
-    async handleHotUpdate({ file, server }) {
-      if (!file.startsWith(`${contentDir}${sep}`) || !/\.mdx?$/.test(file)) return;
-      contentServer.moduleGraph.invalidateAll();
-      await loadPages();
-      images.clear();
-      server.ws.send({ type: "full-reload" });
-      return [];
-    },
-    async generateBundle() {
-      this.emitFile({ type: "asset", fileName: "__mimifuwacc/content.json", source: content() });
-      const entries = [...pages.posts, ...pages.works];
-      let missingCredentials = 0;
-      for (let offset = 0; offset < entries.length; offset += 4) {
-        const chunk = entries.slice(offset, offset + 4);
-        const results = await Promise.all(
-          chunk.map(
-            async (page) =>
-              [
-                page.ogImage.slice(1),
-                await screenshotArticleOgHtml(createArticleOgHtml(ogData(page.ogImage.slice(1))!)),
-              ] as const,
-          ),
-        );
-        for (const [fileName, image] of results) {
-          if (image) images.set(fileName, image);
-          else missingCredentials += 1;
-        }
-      }
-      if (missingCredentials) {
-        this.warn(
-          `Skipped ${missingCredentials} article OG screenshots because CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN are not set. Preview HTML is available at /__og/<article-path>.html during development.`,
-        );
-      }
-      for (const [fileName, source] of images) {
-        this.emitFile({ type: "asset", fileName, source });
-      }
-    },
-  };
-
-  if (action === "dev") {
-    const server = await createServer({
-      configFile: false,
-      root: templateRoot,
-      plugins: [sitePlugin],
-      server: { host: "127.0.0.1", port, strictPort: true },
-    });
-    try {
-      await server.listen();
-      server.printUrls();
-      const close = async () => {
-        await Promise.all([server.close(), contentServer.close()]);
-        process.exit(0);
-      };
-      process.once("SIGINT", close);
-      process.once("SIGTERM", close);
-    } catch (error) {
-      await Promise.all([server.close(), contentServer.close()]);
-      throw error;
-    }
-    return;
-  }
-
-  try {
-    await rm(outputDir, { recursive: true, force: true });
-    if (assetStagingRoot) {
-      await cp(join(assetStagingRoot, "assets/content"), join(outputDir, "assets/content"), {
-        recursive: true,
-        force: true,
-      }).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== "ENOENT") throw error;
-      });
-    }
-    await viteBuild({
-      configFile: false,
-      root: templateRoot,
-      base: "/",
-      publicDir: false,
-      plugins: [sitePlugin],
-      build: { outDir: outputDir, emptyOutDir: false },
-    });
-    const indexHtml = await readFile(join(outputDir, "index.html"));
-    for (const section of ["posts", "works"] as const) {
-      const routes = new Set([`/${section}/`]);
-      for (const page of pages[section]) routes.add(page.url);
-      for (const route of routes) {
-        const directory = resolve(outputDir, route.replace(/^\/+/, ""));
-        if (!directory.startsWith(`${outputDir}${sep}`)) continue;
-        await mkdir(directory, { recursive: true });
-        await writeFile(join(directory, "index.html"), indexHtml);
-      }
-    }
-  } finally {
-    await contentServer.close();
-    if (assetStagingRoot) await rm(assetStagingRoot, { recursive: true, force: true });
-  }
-}
-
-function mapSiteEntries(entries: SiteEntry[], section: "posts" | "works"): SitePage[] {
-  return entries.flatMap((entry) => {
-    const path = entry.path.replace(/\/+$/, "") || `/${section}`;
-    if (path === `/${section}` || path === section) return [];
-    const frontmatter = entry.frontmatter ?? {};
-    const dateValue = frontmatter.date;
-    const tags = Array.isArray(frontmatter.tags)
-      ? frontmatter.tags.filter((tag): tag is string => typeof tag === "string")
-      : [];
-    const technologies = Array.isArray(frontmatter.technologies)
-      ? frontmatter.technologies.filter((tag): tag is string => typeof tag === "string")
-      : [];
-    return [
-      {
-        title: entry.title,
-        description:
-          entry.description ??
-          (typeof frontmatter.excerpt === "string" ? frontmatter.excerpt : undefined),
-        date:
-          dateValue instanceof Date
-            ? dateValue.toISOString().slice(0, 10)
-            : typeof dateValue === "string"
-              ? dateValue
-              : undefined,
-        tags,
-        technologies,
-        url: `/${path.replace(/^\/+/, "")}/`,
-        ogImage: `/og/${path.replace(/^\/+|\/+$/g, "")}.png`,
-        ogPreview: `/__og/${path.replace(/^\/+|\/+$/g, "")}.html`,
-        html: entry.html ?? "",
-      },
-    ];
   });
 }

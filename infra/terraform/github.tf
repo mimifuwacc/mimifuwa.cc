@@ -26,6 +26,12 @@ variable "preview_worker_name" {
   default     = "mimifuwa-cc-preview"
 }
 
+variable "preview_content_bucket" {
+  description = "Shared R2 bucket used by the preview Worker and content previews."
+  type        = string
+  default     = "mimifuwa-cc-preview-storage"
+}
+
 resource "github_repository_environment" "preview" {
   repository  = "mimifuwa.cc"
   environment = "preview"
@@ -64,6 +70,13 @@ resource "github_actions_variable" "cloudflare_worker_name" {
   variable_name = "CLOUDFLARE_WORKER_NAME"
   value         = var.preview_worker_name
 }
+
+resource "github_actions_variable" "content_bucket" {
+  repository    = "mimifuwa.cc"
+  variable_name = "CONTENT_BUCKET"
+  value         = var.preview_content_bucket
+}
+
 
 import {
   to = github_actions_variable.site_url

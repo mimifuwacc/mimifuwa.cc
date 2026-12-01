@@ -30,15 +30,20 @@ mimifuwacc web deploy --platform cloudflare
 
 `content dev` runs the bundled `mimifuwa.cc` site with the current repository's
 articles and `data/` directory, so local previews use the same site components
-and styles as deployment. `content build` builds a static content preview for
-CI; Cloudflare Browser Rendering credentials enable article OG image generation. Set
+and styles as deployment. It watches local article image files and refreshes the
+preview when one changes. Open Graph and Twitter metadata are cached under
+`.cache/ox-content/` between local runs, so repeated starts do not refetch every
+embed. `content build` runs the bundled site's production build against the
+current repository's articles and data, so CI checks the same app that is deployed.
+Cloudflare Browser Rendering credentials enable article OG image generation. Set
 `OG_IMAGE_CACHE_DIR` to reuse generated images between builds.
 
 `content publish` builds the content with Ox Content and uploads embedded media,
 article images referenced by relative Markdown paths, and remote Open Graph image
-URLs to the configured R2 bucket. Keep an article's image files beside its Markdown
-file and reference them with paths such as `![Diagram](./diagram.png)`. It then
-changes the active content revision. `web deploy` builds and deploys the bundled
+URLs to the configured R2 bucket, then activates that revision. Pass `--no-activate`
+to upload a revision for an isolated preview without changing the active content.
+Keep an article's image files beside its Markdown file and reference them with
+paths such as `![Diagram](./diagram.png)`. `web deploy` builds and deploys the bundled
 `mimifuwa.cc` site using the current content repository's Markdown and JSON data.
 
 The `mimifuwa.cc` repository can run the bundled site directly with sample

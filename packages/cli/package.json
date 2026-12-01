@@ -14,7 +14,6 @@
   "type": "module",
   "files": [
     "dist",
-    "site",
     "web",
     "sample-content",
     "scripts"
