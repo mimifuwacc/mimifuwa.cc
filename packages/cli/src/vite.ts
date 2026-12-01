@@ -11,6 +11,7 @@ type TweetOptions = NonNullable<TransformOptions["twitter"]>;
 
 const defaultTweetOptions = { fetch: true, appearance: "full" } satisfies TweetOptions;
 const contentImageExtensions = /\.(?:avif|bmp|gif|ico|jpe?g|png|svg|webp)$/i;
+const contentDocumentExtensions = /\.(?:md|mdx)$/i;
 
 export interface MimifuwaccContentOptions {
   /** Public URL of the site that serves the published content. */
@@ -37,7 +38,16 @@ const sharedArticleOgData = globalThis as typeof globalThis & {
   __mimifuwaContentArticleOgData?: Map<string, ArticleOgData>;
 };
 
-function cardifyLinkedUrls(html: string) {
+function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderLinkedUrlCards(html: string) {
   return html.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi, (link, attributes, label) => {
     const href = attributes.match(/\bhref=["'](https?:\/\/[^"']+)["']/i)?.[1];
     const text = label
@@ -52,20 +62,23 @@ function cardifyLinkedUrls(html: string) {
       const normalize = (url: URL) =>
         `${url.origin}${url.pathname.replace(/\/$/, "")}${url.search}${url.hash}`;
       if (normalize(target) !== normalize(visible)) return link;
-      const url = target.href.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-      const tag =
+      const url = escapeHtml(target.href);
+      if (
         /^(?:www\.)?(?:x\.com|twitter\.com)$/i.test(target.hostname) &&
         /\/status\/\d+/i.test(target.pathname)
-          ? "Tweet"
-          : "OgCard";
-      return `<${tag} url="${url}" />`;
+      ) {
+        return `<Tweet url="${url}" />`;
+      }
+
+      const domain = escapeHtml(target.hostname.replace(/^www\./i, ""));
+      return `<a class="ox-ogp-simple" href="${url}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3"></path></svg>${domain}</a>`;
     } catch {
       return link;
     }
   });
 }
 
-/** Ox Content's native collection HTML omits its built-in embed transform. */
+/** Ox Content's native collection HTML omits automatic Tweet embeds. */
 export function mimifuwaccContentEmbeds(
   options: Pick<TransformOptions, "twitter"> & {
     articleOgImages?: boolean;
@@ -90,7 +103,7 @@ export function mimifuwaccContentEmbeds(
         let reloadTimer: ReturnType<typeof setTimeout> | undefined;
         server.watcher.on("all", (event, file) => {
           if (event !== "add" && event !== "change" && event !== "unlink") return;
-          if (!contentImageExtensions.test(file)) return;
+
           const relativePath = relative(contentRoot, resolve(file));
           if (
             relativePath === ".." ||
@@ -99,6 +112,24 @@ export function mimifuwaccContentEmbeds(
           ) {
             return;
           }
+
+          if (contentDocumentExtensions.test(file)) {
+            // Ox Content invalidates the default Vite module graph, but the
+            // site's SSR renderer runs in the void_worker environment. Make
+            // its cached collection module reload from Ox Content's refreshed
+            // source as well.
+            for (const environment of Object.values(server.environments)) {
+              const module = environment.moduleGraph.getModuleById(
+                "\0virtual:ox-content/collections",
+              );
+              if (module) environment.moduleGraph.invalidateModule(module);
+            }
+            if (reloadTimer) clearTimeout(reloadTimer);
+            reloadTimer = setTimeout(() => server.ws.send({ type: "full-reload" }), 50);
+            return;
+          }
+
+          if (!contentImageExtensions.test(file)) return;
 
           // Article images are served from the content checkout rather than
           // imported as Vite modules, so Vite cannot invalidate them itself.
@@ -146,7 +177,7 @@ export function mimifuwaccContentEmbeds(
         Object.entries(collections).flatMap(([section, entries]) =>
           entries.map(async (entry) => {
             if (entry.html) {
-              const html = cardifyLinkedUrls(entry.html);
+              const html = renderLinkedUrlCards(entry.html);
               entry.html = await transformAllPlugins(html, { openGraph: true, twitter });
               if (contentAssets) {
                 entry.html = await rewriteLocalContentImages(
