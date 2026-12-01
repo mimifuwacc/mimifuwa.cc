@@ -11,9 +11,18 @@ const nodeEnv = (
   }
 ).process?.env?.NODE_ENV;
 const localWorkerName = "local";
+const contentBucket = (
+  globalThis as typeof globalThis & {
+    process?: { env?: Record<string, string | undefined> };
+  }
+).process?.env?.CONTENT_BUCKET;
 
 export default defineConfig({
-  cloudflare: { name: workerName ?? localWorkerName, workers_dev: true },
+  cloudflare: {
+    name: workerName ?? localWorkerName,
+    workers_dev: true,
+    ...(contentBucket ? { r2_buckets: [{ binding: "STORAGE", bucket_name: contentBucket }] } : {}),
+  },
   routing: { isr: false },
   inference: {
     appType: "void",
