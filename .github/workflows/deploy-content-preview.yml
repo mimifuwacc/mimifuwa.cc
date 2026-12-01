@@ -140,19 +140,7 @@ jobs:
           fetch-depth: 0
           path: content-base
 
-      - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1.22.0
-        with:
-          working-directory: site
-          cache: true
-          run-install: false
-
-      - name: Install site dependencies
-        working-directory: site
-        run: vp install --frozen-lockfile
-
       - name: Delete unmerged preview content revisions
-        working-directory: site/packages/web
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ inputs.content_repository }}
@@ -160,14 +148,55 @@ jobs:
           CONTENT_BASE_REF: ${{ inputs.content_base_ref }}
         run: |
           gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/commits?per_page=100" --jq '.[].sha' > "$RUNNER_TEMP/preview-revisions.txt"
+          git -C "$GITHUB_WORKSPACE/content-base" fetch --no-tags origin \
+            "refs/pull/$PR_NUMBER/head:refs/remotes/origin/pull/$PR_NUMBER"
+
           while IFS= read -r revision; do
+            git -C "$GITHUB_WORKSPACE/content-base" cat-file -e "$revision^{commit}"
             if git -C "$GITHUB_WORKSPACE/content-base" merge-base --is-ancestor "$revision" "origin/$CONTENT_BASE_REF"; then
               echo "Keeping $revision because it is already part of $CONTENT_BASE_REF."
               continue
             fi
 
-            vp exec -- cf r2 objects bulk-delete \
-              --bucket-name "$CONTENT_BUCKET" \
-              --prefix "content/revisions/$revision/" \
-              --force
+            request_body=$(jq -n --arg prefix "content/revisions/$revision/" '{jobType: "prefixDelete", prefix: $prefix}')
+            status=$(curl --silent --show-error --output "$RUNNER_TEMP/r2-delete-job.json" --write-out '%{http_code}' \
+              --request POST \
+              --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              --header 'Content-Type: application/json' \
+              --data "$request_body" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/$CONTENT_BUCKET/jobs")
+            test "$status" -ge 200 && test "$status" -lt 300
+            jq -e '.success == true' "$RUNNER_TEMP/r2-delete-job.json" >/dev/null
+            job_id=$(jq -er '.result.id' "$RUNNER_TEMP/r2-delete-job.json")
+
+            for attempt in $(seq 1 60); do
+              status=$(curl --silent --show-error --output "$RUNNER_TEMP/r2-delete-job.json" --write-out '%{http_code}' \
+                --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+                "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/$CONTENT_BUCKET/jobs/$job_id")
+              test "$status" -ge 200 && test "$status" -lt 300
+              jq -e '.success == true' "$RUNNER_TEMP/r2-delete-job.json" >/dev/null
+              job_status=$(jq -er '.result.status' "$RUNNER_TEMP/r2-delete-job.json")
+
+              case "$job_status" in
+                COMPLETED)
+                  echo "Deleted preview revision $revision."
+                  break
+                  ;;
+                FAILED|ABORTED)
+                  echo "R2 prefix-delete job $job_id ended with status $job_status." >&2
+                  exit 1
+                  ;;
+                ENQUEUED|RUNNING)
+                  if [ "$attempt" -eq 60 ]; then
+                    echo "R2 prefix-delete job $job_id did not complete in time." >&2
+                    exit 1
+                  fi
+                  sleep 5
+                  ;;
+                *)
+                  echo "Unexpected R2 prefix-delete status: $job_status" >&2
+                  exit 1
+                  ;;
+              esac
+            done
           done < "$RUNNER_TEMP/preview-revisions.txt"
