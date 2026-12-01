@@ -147,6 +147,10 @@ jobs:
           sed -i '/^[[:space:]]*site_ref:/d' .github/workflows/build-content.yml
           sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/deploy.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/deploy.yml@${RELEASE_TAG}|" .github/workflows/deploy-content.yml
           sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/build.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/build.yml@${RELEASE_TAG}|" .github/workflows/build-content.yml
+          if [ -f .github/workflows/deploy-preview.yml ]; then
+            sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/deploy-content-preview.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/deploy-content-preview.yml@${RELEASE_TAG}|" .github/workflows/deploy-preview.yml
+            sed -i "s|site_ref: .*|site_ref: ${RELEASE_TAG}|" .github/workflows/deploy-preview.yml
+          fi
           sed -i "s|mimifuwacc/mimifuwa.cc.git//infra/terraform/modules/github-environment?ref=[^\"]*|mimifuwacc/mimifuwa.cc.git//infra/terraform/modules/github-environment?ref=${RELEASE_TAG}|" infra/terraform/main.tf
           sed -i "s|github:mimifuwacc/mimifuwa.cc/[^\"]*|github:mimifuwacc/mimifuwa.cc/${RELEASE_TAG}|" flake.nix
           nix flake lock
@@ -169,6 +173,7 @@ jobs:
           add-paths: |
             .github/workflows/deploy-content.yml
             .github/workflows/build-content.yml
+            .github/workflows/deploy-preview.yml
             infra/terraform/main.tf
             flake.nix
             flake.lock

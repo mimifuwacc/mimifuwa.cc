@@ -16,6 +16,7 @@ jobs:
     environment:
       name: preview
     env:
+      CONTENT_BUCKET: ${{ vars.CONTENT_BUCKET }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_WORKER_NAME: ${{ vars.CLOUDFLARE_WORKER_NAME }}
@@ -50,6 +51,7 @@ jobs:
 
       - name: Publish preview content
         env:
+          CONTENT_BUCKET: ${{ vars.CONTENT_BUCKET }}
           CONTENT_DIR: ${{ github.workspace }}/packages/sample-content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/packages/sample-content/data
           SITE_URL: ${{ vars.SITE_URL }}

@@ -1,0 +1,141 @@
+name: Deploy content preview
+
+on:
+  workflow_call:
+    inputs:
+      content_repository:
+        description: Repository containing the content to preview
+        required: true
+        type: string
+      content_ref:
+        description: Immutable content commit to preview
+        required: true
+        type: string
+      preview_id:
+        description: Pull request number used to name the preview Worker
+        required: true
+        type: string
+      site_ref:
+        description: Site repository ref containing the CLI and this workflow
+        required: true
+        type: string
+      cloudflare_account_id:
+        required: true
+        type: string
+      content_bucket:
+        required: true
+        type: string
+      workers_subdomain:
+        required: true
+        type: string
+      operation:
+        default: deploy
+        type: string
+    secrets:
+      cloudflare_api_token:
+        required: true
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    if: inputs.operation == 'deploy'
+    runs-on: ubuntu-latest
+    environment:
+      name: preview
+      url: https://mimifuwa-cc-pr-${{ inputs.preview_id }}.${{ inputs.workers_subdomain }}.workers.dev
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare_account_id }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.cloudflare_api_token }}
+      CLOUDFLARE_WORKER_NAME: mimifuwa-cc-pr-${{ inputs.preview_id }}
+      CONTENT_BUCKET: ${{ inputs.content_bucket }}
+      CONTENT_REVISION: ${{ inputs.content_ref }}
+      DEPLOY_ENV: preview
+      SITE_URL: https://mimifuwa-cc-pr-${{ inputs.preview_id }}.${{ inputs.workers_subdomain }}.workers.dev
+    steps:
+      - name: Checkout site
+        uses: actions/checkout@v7
+        with:
+          repository: mimifuwacc/mimifuwa.cc
+          ref: ${{ inputs.site_ref }}
+          path: site
+
+      - name: Checkout content
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.content_repository }}
+          ref: ${{ inputs.content_ref }}
+          path: content
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          working-directory: site
+          cache: true
+          run-install: false
+
+      - name: Install site dependencies
+        working-directory: site
+        run: vp install --frozen-lockfile
+
+      - name: Build site CLI
+        working-directory: site
+        run: vp run --filter @mimifuwacc/mimifuwa.cc-cli build
+
+      - name: Deploy preview Worker
+        working-directory: site
+        run: vp exec -- mimifuwacc web deploy --platform cloudflare
+
+      - name: Publish preview content
+        working-directory: site
+        env:
+          CONTENT_DIR: ${{ github.workspace }}/content/articles
+          CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
+        run: vp exec -- mimifuwacc content publish
+
+  cleanup:
+    if: inputs.operation == 'cleanup'
+    runs-on: ubuntu-latest
+    environment: preview
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare_account_id }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.cloudflare_api_token }}
+      CLOUDFLARE_WORKER_NAME: mimifuwa-cc-pr-${{ inputs.preview_id }}
+      CONTENT_BUCKET: ${{ inputs.content_bucket }}
+      CONTENT_REVISION: ${{ inputs.content_ref }}
+    steps:
+      - name: Delete preview Worker
+        run: |
+          status=$(curl --silent --show-error --output "$RUNNER_TEMP/worker-delete.json" --write-out '%{http_code}' \
+            --request DELETE \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/scripts/$CLOUDFLARE_WORKER_NAME")
+          if [ "$status" = 404 ]; then
+            echo "Preview Worker was already deleted."
+          else
+            test "$status" -ge 200 && test "$status" -lt 300
+            jq -e '.success == true' "$RUNNER_TEMP/worker-delete.json" >/dev/null
+          fi
+
+      - name: Checkout site
+        uses: actions/checkout@v7
+        with:
+          repository: mimifuwacc/mimifuwa.cc
+          ref: ${{ inputs.site_ref }}
+          path: site
+
+      - name: Setup Vite+
+        uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          working-directory: site
+          cache: true
+          run-install: false
+
+      - name: Install site dependencies
+        working-directory: site
+        run: vp install --frozen-lockfile
+
+      - name: Delete preview content revision
+        working-directory: site/packages/web
+        run: vp exec -- cf r2 objects bulk-delete --bucket-name "$CONTENT_BUCKET" --prefix "content/revisions/$CONTENT_REVISION/" --force
