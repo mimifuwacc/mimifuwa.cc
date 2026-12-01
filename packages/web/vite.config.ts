@@ -30,6 +30,9 @@ const config = {
       },
     },
   },
+  optimizeDeps: {
+    include: ["@braintree/sanitize-url"],
+  },
   define: {
     __DEPLOY_ENV__: JSON.stringify(process.env.DEPLOY_ENV ?? "local"),
     __SITE_ORIGIN__: JSON.stringify(process.env.SITE_URL ?? ""),
