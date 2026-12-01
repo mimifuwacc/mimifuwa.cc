@@ -11,6 +11,10 @@ on:
         description: Immutable content commit to preview
         required: true
         type: string
+      content_base_ref:
+        description: Base branch used to preserve revisions already merged into production
+        required: true
+        type: string
       preview_id:
         description: Pull request number used to name the preview Worker
         required: true
@@ -37,6 +41,7 @@ on:
 permissions:
   contents: read
   packages: read
+  pull-requests: read
 
 jobs:
   deploy:
@@ -106,7 +111,6 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.cloudflare_api_token }}
       CLOUDFLARE_WORKER_NAME: mimifuwa-cc-pr-${{ inputs.preview_id }}
       CONTENT_BUCKET: ${{ inputs.content_bucket }}
-      CONTENT_REVISION: ${{ inputs.content_ref }}
     steps:
       - name: Delete preview Worker
         run: |
@@ -128,6 +132,14 @@ jobs:
           ref: ${{ inputs.site_ref }}
           path: site
 
+      - name: Checkout content base
+        uses: actions/checkout@v7
+        with:
+          repository: ${{ inputs.content_repository }}
+          ref: ${{ inputs.content_base_ref }}
+          fetch-depth: 0
+          path: content-base
+
       - name: Setup Vite+
         uses: voidzero-dev/setup-vp@v1.22.0
         with:
@@ -139,6 +151,23 @@ jobs:
         working-directory: site
         run: vp install --frozen-lockfile
 
-      - name: Delete preview content revision
+      - name: Delete unmerged preview content revisions
         working-directory: site/packages/web
-        run: vp exec -- cf r2 objects bulk-delete --bucket-name "$CONTENT_BUCKET" --prefix "content/revisions/$CONTENT_REVISION/" --force
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ inputs.content_repository }}
+          PR_NUMBER: ${{ inputs.preview_id }}
+          CONTENT_BASE_REF: ${{ inputs.content_base_ref }}
+        run: |
+          gh api --paginate "repos/$GH_REPO/pulls/$PR_NUMBER/commits?per_page=100" --jq '.[].sha' > "$RUNNER_TEMP/preview-revisions.txt"
+          while IFS= read -r revision; do
+            if git -C "$GITHUB_WORKSPACE/content-base" merge-base --is-ancestor "$revision" "origin/$CONTENT_BASE_REF"; then
+              echo "Keeping $revision because it is already part of $CONTENT_BASE_REF."
+              continue
+            fi
+
+            vp exec -- cf r2 objects bulk-delete \
+              --bucket-name "$CONTENT_BUCKET" \
+              --prefix "content/revisions/$revision/" \
+              --force
+          done < "$RUNNER_TEMP/preview-revisions.txt"
