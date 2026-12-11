@@ -13,7 +13,7 @@ onlyBuiltDependencies:
   - workerd
 
 catalog:
-  tsrs: 7.1.0-beta.tsrs5
+  tsrs: 7.1.0-rc.2
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vite-plus: 1.8.0
 
