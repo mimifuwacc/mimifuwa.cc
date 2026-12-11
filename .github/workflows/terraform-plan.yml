@@ -27,7 +27,7 @@ jobs:
 
       - uses: opentofu/setup-opentofu@v2
         with:
-          tofu_version: v1.13.10
+          tofu_version: v1.13.11
 
       - run: tofu fmt -check -recursive
 
