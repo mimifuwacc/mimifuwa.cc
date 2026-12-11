@@ -22,9 +22,7 @@ const filteredPosts = computed(() => {
 <template>
   <SiteSection id="posts-page" heading-level="h1" subtitle="Notes & Thoughts" title="Posts">
     <p v-if="hasError" class="empty-state" role="alert">記事を読み込めませんでした</p>
-    <p v-else-if="posts.length === 0" class="empty-state">
-      記事が公開され次第ここに表示されます
-    </p>
+    <p v-else-if="posts.length === 0" class="empty-state">記事が公開され次第ここに表示されます</p>
     <template v-else>
       <div class="list-filters">
         <label class="search-field">
@@ -36,15 +34,15 @@ const filteredPosts = computed(() => {
             <button
               v-for="tag in tags"
               :key="tag"
-              class="filter-tag"
               type="button"
+              class="filter-tag"
               :class="{ 'is-selected': selectedTag === tag }"
               :aria-pressed="selectedTag === tag"
               @click="selectedTag = selectedTag === tag ? '' : tag"
             >
               {{ tag }}
             </button>
-            <button v-if="selectedTag" class="filter-clear" type="button" @click="selectedTag = ''">
+            <button v-if="selectedTag" type="button" class="filter-clear" @click="selectedTag = ''">
               クリア
             </button>
           </div>
