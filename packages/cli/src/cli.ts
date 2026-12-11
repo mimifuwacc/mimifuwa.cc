@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { execFileSync, spawn } from "node:child_process";
 import { Command } from "commander";
@@ -189,17 +190,41 @@ async function publishContent(publishOptions: { activate: boolean } = { activate
       ...(accountId ? { CLOUDFLARE_ACCOUNT_ID: accountId } : {}),
     };
 
-    for (const file of payload) {
-      uploadObject(appRoot, env, bucket, `content/revisions/${revision}/${file.path}`, file);
+    const payloadAssets = await Promise.all(
+      payload.map(async (file) => ({ file, key: `content/assets/${await hashFile(file.file)}` })),
+    );
+    const assets = await getExistingContentAssets(accountId, bucket, env, payloadAssets);
+    const manifest: Record<string, { key: string }> = {};
+    const uploaded = new Set<string>();
+    let reused = 0;
+    for (const { file, key } of payloadAssets) {
+      manifest[file.path] = { key };
+      if (assets.has(key) || uploaded.has(key)) {
+        reused += 1;
+        continue;
+      }
+      uploadObject(appRoot, env, bucket, key, file);
+      uploaded.add(key);
       console.info(`Uploaded ${file.path}`);
     }
 
+    const manifestPath = join(outDir, "assets.json");
+    await writeFile(manifestPath, `${JSON.stringify({ version: 1, files: manifest })}\n`);
+    uploadObject(appRoot, env, bucket, `content/revisions/${revision}/assets.json`, {
+      path: "assets.json",
+      file: manifestPath,
+      contentType: "application/json; charset=utf-8",
+    });
+    console.info(
+      `Published ${Object.keys(manifest).length} asset references (${uploaded.size} uploaded, ${reused} reused)`,
+    );
+
     if (publishOptions.activate) {
-      const manifest = join(outDir, "active-revision.json");
-      await writeFile(manifest, `${JSON.stringify({ revision })}\n`);
+      const activeManifest = join(outDir, "active-revision.json");
+      await writeFile(activeManifest, `${JSON.stringify({ revision })}\n`);
       uploadObject(appRoot, env, bucket, "content/active-revision.json", {
         path: "content/active-revision.json",
-        file: manifest,
+        file: activeManifest,
         contentType: "application/json; charset=utf-8",
       });
       console.info(`Published active content revision ${revision} for ${targetUrl.origin}`);
@@ -211,6 +236,61 @@ async function publishContent(publishOptions: { activate: boolean } = { activate
   } finally {
     await rm(outDir, { recursive: true, force: true });
   }
+}
+
+async function hashFile(file: string) {
+  return createHash("sha256")
+    .update(await readFile(file))
+    .digest("hex");
+}
+
+async function getExistingContentAssets(
+  accountId: string,
+  bucket: string,
+  env: NodeJS.ProcessEnv,
+  payload: { file: PayloadFile; key: string }[],
+) {
+  const token = env.CLOUDFLARE_API_TOKEN;
+  if (!token) throw new Error("Set CLOUDFLARE_API_TOKEN to publish content to R2");
+  const requiredKeys = new Set(payload.map(({ key }) => key));
+  const existing = new Set<string>();
+  const shards = new Set(
+    [...requiredKeys].map((key) =>
+      key.slice("content/assets/".length, "content/assets/".length + 1),
+    ),
+  );
+
+  await Promise.all(
+    [...shards].map(async (shard) => {
+      let cursor: string | undefined;
+      do {
+        const url = new URL(
+          `https://api.cloudflare.com/client/v4/accounts/${accountId}/r2/buckets/${encodeURIComponent(bucket)}/objects`,
+        );
+        url.searchParams.set("prefix", `content/assets/${shard}`);
+        url.searchParams.set("per_page", "1000");
+        if (cursor) url.searchParams.set("cursor", cursor);
+        const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } });
+        if (!response.ok) {
+          throw new Error(`Could not check existing content assets in R2 (${response.status})`);
+        }
+        const body = (await response.json()) as {
+          success?: boolean;
+          result?: { key?: string }[];
+          result_info?: { cursor?: string | null };
+          errors?: { message?: string }[];
+        };
+        if (!body.success || !Array.isArray(body.result)) {
+          throw new Error(body.errors?.[0]?.message ?? "Invalid response while listing R2 assets");
+        }
+        for (const object of body.result) {
+          if (object.key && requiredKeys.has(object.key)) existing.add(object.key);
+        }
+        cursor = body.result_info?.cursor || undefined;
+      } while (cursor);
+    }),
+  );
+  return existing;
 }
 
 async function cacheArticleOgImages(collections: Record<string, ContentEntry[]>) {

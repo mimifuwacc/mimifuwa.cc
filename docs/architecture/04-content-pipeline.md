@@ -19,7 +19,7 @@ vp run dev
 
 ## Build and publish
 
-The production site builds its page HTML directly from the Ox Content collections during SSG. The content CLI publishes embedded media and the allowlist for remote Open Graph images to the `STORAGE` R2 bucket, then switches the active revision pointer after the files are uploaded. Asset routes read only the active revision, so an incomplete upload is not shown to visitors. Article and site data is compiled into the static pages and is not fetched through runtime JSON APIs.
+The production site builds its page HTML directly from the Ox Content collections during SSG. The content CLI stores embedded media and the allowlist for remote Open Graph images as SHA-256-addressed objects in the `STORAGE` R2 bucket. Each content revision has a small manifest that maps only its required files to those objects. Publishing uploads an object only when that hash is not already present, writes the revision manifest, and then switches the active revision pointer. Generated asset URLs include the content revision, so the one-year immutable cache remains correct across deployments. Asset routes resolve files through that manifest, so revisions remain immutable while unchanged media is shared. Article and site data is compiled into the static pages and is not fetched through runtime JSON APIs.
 
 ## Deployment
 
