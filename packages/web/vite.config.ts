@@ -62,6 +62,9 @@ const config = {
 export default defineConfig(config).withVue({
   compiler: {},
   typeChecker: { strict: true },
-  linter: { preset: "essential" },
+  linter: {
+    preset: "essential",
+    rules: { "vue/multi-word-component-names": "off" },
+  },
   formatter: { printWidth: 100, tabWidth: 2 },
 });
