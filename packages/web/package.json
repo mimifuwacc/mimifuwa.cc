@@ -12,12 +12,12 @@
     "@ox-content/vite-plugin": "3.10.0",
     "@vizejs/vite-plugin": "0.866.0",
     "@void/vue": "1.11.0",
-    "@vue/compiler-sfc": "3.6.0-rc.16",
+    "@vue/compiler-sfc": "3.6.0-rc.18",
     "cf": "1.0.0",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "vize": "0.797.0",
     "void": "1.11.0",
-    "vue": "3.6.0-rc.16"
+    "vue": "3.6.0-rc.18"
   }
 }
