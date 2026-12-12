@@ -33,6 +33,12 @@ export const GET = defineHandler(async (c) => {
     return new Response(null, { status: 404 });
   }
 
+  // Avoid having the Worker fetch this site's own assets through its public
+  // hostname. Cloudflare can reject that self-fetch with a 502.
+  if (new URL(normalizedSource).origin === requestUrl.origin) {
+    return Response.redirect(normalizedSource, 302);
+  }
+
   const cacheKey = new Request(
     new URL(`/api/og-image?url=${encodeURIComponent(normalizedSource)}`, requestUrl.origin),
   );
