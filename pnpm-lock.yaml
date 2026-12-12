@@ -204,7 +204,7 @@ importers:
         version: 0.28.1722793346(vue@3.6.0-rc.16(typescript@7.0.2))
       '@lucide/vue':
         specifier: ^1.61.0
-        version: 1.80.0(vue@3.6.0-rc.16(typescript@7.0.2))
+        version: 1.89.0(vue@3.6.0-rc.16(typescript@7.0.2))
       '@ox-content/vite-plugin':
         specifier: 3.10.0
         version: 3.10.0(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.1))(@vue/compiler-sfc@3.6.0-rc.16)(csstype@3.2.4)(katex@0.16.47)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(vue@3.6.0-rc.16(typescript@7.0.2))
@@ -264,7 +264,7 @@ importers:
         version: 0.28.1722793346(vue@3.6.0-rc.16(typescript@7.0.2))
       '@lucide/vue':
         specifier: ^1.61.0
-        version: 1.80.0(vue@3.6.0-rc.16(typescript@7.0.2))
+        version: 1.89.0(vue@3.6.0-rc.16(typescript@7.0.2))
       '@ox-content/vite-plugin':
         specifier: 3.10.0
         version: 3.10.0(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.22.4)(typescript@7.0.2)(yaml@2.9.1))(@vue/compiler-sfc@3.6.0-rc.16)(csstype@3.2.4)(katex@0.16.47)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(vue@3.6.0-rc.16(typescript@7.0.2))
@@ -1464,8 +1464,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
 
-  '@lucide/vue@1.80.0':
-    resolution: {integrity: sha512-vNJr1C3Jx8yUkdTXFYx1iMQ73wkK/opZlTl6mLpvBykXdf5TE9alpfbLfGC4gzrkPV5Ra+YRsUS4TVGJFPASCA==}
+  '@lucide/vue@1.89.0':
+    resolution: {integrity: sha512-UxuR7PqY6VHi5VW6BqmavX6Eh0yeG9GvrQf0r6zhsOYu9mNbJXs83NGKPMmIpZvL4+Jzz4K6WZEY9bKAy8n6rA==}
     peerDependencies:
       vue: '>=3.0.1'
 
@@ -5795,7 +5795,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@lucide/vue@1.80.0(vue@3.6.0-rc.16(typescript@7.0.2))':
+  '@lucide/vue@1.89.0(vue@3.6.0-rc.16(typescript@7.0.2))':
     dependencies:
       vue: 3.6.0-rc.16(typescript@7.0.2)
 
