@@ -1,10 +1,11 @@
-import { defineHandler, defineHead, type InferProps } from "void";
+import { defineHandler, defineHead } from "void";
+import type { WorksPageProps } from "../../src/route-props";
 import { fixtures } from "@/server-content";
 import { createSiteHead } from "@/site-head";
 
-export const loader = defineHandler(() => ({ works: fixtures.works, hasError: false }));
+export type Props = WorksPageProps;
 
-export type Props = InferProps<typeof loader>;
+export const loader = defineHandler((): Props => ({ works: fixtures.works, hasError: false }));
 
 export const head = defineHead((c) =>
   createSiteHead(c.req.url, {

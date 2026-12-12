@@ -1,10 +1,11 @@
-import { defineHandler, defineHead, type InferProps } from "void";
+import { defineHandler, defineHead } from "void";
+import type { OnRepeatPageProps } from "../src/route-props";
 import { siteContent } from "@/server-content";
 import { createSiteHead } from "@/site-head";
 
-export const loader = defineHandler(() => ({ tracks: siteContent.tracks }));
+export type Props = OnRepeatPageProps;
 
-export type Props = InferProps<typeof loader>;
+export const loader = defineHandler((): Props => ({ tracks: siteContent.tracks }));
 
 export const head = defineHead((c) =>
   createSiteHead(c.req.url, {
