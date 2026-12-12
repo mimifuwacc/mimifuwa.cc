@@ -195,10 +195,10 @@ importers:
         version: 7.1.2
       '@fontsource-variable/noto-sans-jp':
         specifier: ^5.3.1
-        version: 5.3.1
+        version: 5.3.2
       '@fontsource-variable/noto-sans-mono':
         specifier: ^5.3.0
-        version: 5.3.0
+        version: 5.3.1
       '@iconify-prerendered/vue-fa-brands':
         specifier: ^0.28.1722793346
         version: 0.28.1722793346(vue@3.6.0-rc.16(typescript@7.0.2))
@@ -255,10 +255,10 @@ importers:
         version: 7.1.2
       '@fontsource-variable/noto-sans-jp':
         specifier: ^5.3.1
-        version: 5.3.1
+        version: 5.3.2
       '@fontsource-variable/noto-sans-mono':
         specifier: ^5.3.0
-        version: 5.3.0
+        version: 5.3.1
       '@iconify-prerendered/vue-fa-brands':
         specifier: ^0.28.1722793346
         version: 0.28.1722793346(vue@3.6.0-rc.16(typescript@7.0.2))
@@ -1257,11 +1257,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@fontsource-variable/noto-sans-jp@5.3.1':
-    resolution: {integrity: sha512-/anGvJFc5y36f8DJ+3TSh2+KAvaRLA9PaLUMvneeY5s4j8m+8X4F3lE/sjTuG9YI5BX4sykvCk4TuJMG7ecMRQ==}
+  '@fontsource-variable/noto-sans-jp@5.3.2':
+    resolution: {integrity: sha512-cTSTDvPrhRmsn1Ks55chkQ364Tem6a0MVrFhgscMPf62CP6+vK27s3mLSZMyB0hwte7HafZ+g1EBtltPZGaJIA==}
 
-  '@fontsource-variable/noto-sans-mono@5.3.0':
-    resolution: {integrity: sha512-EgozyWG4nG2U1OT+zfdyHP1L8O0fUFMUBOilVF9urTshqIdfeGV9/FUQxaNHdPvHtV1cQCs1Ql0W1q93SiPK2w==}
+  '@fontsource-variable/noto-sans-mono@5.3.1':
+    resolution: {integrity: sha512-RgJzbamLkmJQSLK5WrDpmX9H58ceFSk+HOm7f8LBBao9aRCt6LZWrAmgR4or9Rm0ceMOJjZuCLlW3j8izIAyYw==}
 
   '@iconify-prerendered/vue-fa-brands@0.28.1722793346':
     resolution: {integrity: sha512-x/toRq/63fPsPZeenVt3JZy5+GHCX6ITa5T+THmhjZcE6decAI6Agh4mZOtzeO+p29yE0Q4fQKplMYFN7r+ruQ==}
@@ -4485,10 +4485,6 @@ packages:
     resolution: {integrity: sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ==}
     engines: {node: '>= 18'}
 
-  source-map-js@1.2.2:
-    resolution: {integrity: sha512-KGj/8Y43x35aZVDtt+J4mK1hoLGHULMYfSkODJNQjNDC3oW1PqPoxMwo0pLUsWM/UEGzON/NxeHywEfNXNP3Vw==}
-    engines: {node: '>=0.10.0'}
-
   source-map-js@1.2.4:
     resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
     engines: {node: '>=6.0.0'}
@@ -5626,9 +5622,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@fontsource-variable/noto-sans-jp@5.3.1': {}
+  '@fontsource-variable/noto-sans-jp@5.3.2': {}
 
-  '@fontsource-variable/noto-sans-mono@5.3.0': {}
+  '@fontsource-variable/noto-sans-mono@5.3.1': {}
 
   '@iconify-prerendered/vue-fa-brands@0.28.1722793346(vue@3.6.0-rc.16(typescript@7.0.2))':
     dependencies:
@@ -8160,7 +8156,7 @@ snapshots:
     dependencies:
       nanoid: 3.3.20
       picocolors: 1.1.1
-      source-map-js: 1.2.2
+      source-map-js: 1.2.4
 
   postgres-array@2.0.0: {}
 
@@ -8355,8 +8351,6 @@ snapshots:
       totalist: 3.0.1
 
   smol-toml@1.9.1: {}
-
-  source-map-js@1.2.2: {}
 
   source-map-js@1.2.4: {}
 
