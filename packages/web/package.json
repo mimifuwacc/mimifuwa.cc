@@ -13,7 +13,7 @@
     "@vizejs/vite-plugin": "0.866.0",
     "@void/vue": "1.11.0",
     "@vue/compiler-sfc": "3.6.0-rc.16",
-    "cf": "1.0.0-rc.5",
+    "cf": "1.0.0",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "vize": "0.797.0",
