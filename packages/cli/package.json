@@ -28,13 +28,13 @@
     "@void/vue": "1.11.0",
     "@fontsource-variable/noto-sans-jp": "^5.3.1",
     "@fontsource-variable/noto-sans-mono": "^5.3.0",
-    "@vue/compiler-sfc": "3.6.0-rc.16",
+    "@vue/compiler-sfc": "3.6.0-rc.18",
     "cf": "1.0.0",
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "vize": "0.797.0",
     "void": "1.11.0",
-    "vue": "3.6.0-rc.16"
+    "vue": "3.6.0-rc.18"
   },
   "bin": {
     "mimifuwacc": "./dist/cli.js"
