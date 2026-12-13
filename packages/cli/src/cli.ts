@@ -139,6 +139,7 @@ async function publishContent(publishOptions: { activate: boolean } = { activate
         highlight: true,
         gfm: true,
         cards: true,
+        resources: { dedupe: true },
         containers: { types: { message: { title: "Info" } } },
         embeds: {
           github: true,
@@ -156,8 +157,9 @@ async function publishContent(publishOptions: { activate: boolean } = { activate
         articleOgImages: false,
         contentAssets: {
           sourceDir: resolve(options.srcDir),
-          outputDir: join(outDir, "assets/content"),
+          outputDir: outDir,
         },
+        resources: { dedupe: true },
         twitter: {
           fetch: true,
           appearance: "full",

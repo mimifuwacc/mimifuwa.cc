@@ -1,6 +1,6 @@
 # Ox Content-first site and publishing pipeline
 
-**Status:** Proposed. This document records the intended design before implementation.
+**Status:** In progress. This document records the target design and the migration work completed so far.
 
 ## Context
 
@@ -37,7 +37,7 @@ The split makes it difficult to tell which step owns resource resolution and cau
 
 Ox Content owns the content root and its Markdown processing contract. Posts and works remain collections under the configured `srcDir`. Relative resources referenced by a Markdown document are resolved in the context of that document and the source root. Embed transforms and local development behavior should be configured once and shared by preview, build, and publish.
 
-The installed Ox Content 3.10.0 package exports `writeResourceFiles`, which fingerprints and rewrites resources for host-rendered HTML. The migration should use this or the closest supported public API after a small compatibility spike. It should not parse generated Vite module source or maintain a second relative-image resolver.
+The installed Ox Content 3.10.0 package exports `writeResourceFiles`, which fingerprints and rewrites resources for host-rendered HTML. The CLI now uses this public API for collection HTML and enables resource deduplication for both preview/build and publish. The old relative-image resolver and copy path have been removed. Missing-resource diagnostics fail the transform so a broken reference cannot silently produce an incomplete artifact. The remaining compatibility work is to validate representative content output and dev refresh behavior in CI.
 
 Ox Content does not own the site's theme. Existing Vue pages continue to render the home page, indexes, details, links, and other custom views. The design should evaluate whether Ox Content's custom-host lifecycle can coordinate those pages without requiring the standard theme. If it cannot do so cleanly, keep Vite/Void as the rendering host and integrate Ox Content through its public collection and resource APIs.
 
@@ -72,9 +72,9 @@ The cache key for generated remote media and OG images should include the source
 
 ## Migration sequence
 
-### 1. Verify the Ox Content integration surface
+### 1. Verify the Ox Content integration surface — in progress
 
-Create a small fixture containing a post with a sibling image, a remote image embed, and a Twitter embed. Verify the public resource API's output paths, rewritten URLs, error behavior, cache behavior, and dev-server refresh behavior against the installed 3.10.0 package. Record any feature that must remain in a small mimifuwa.cc-specific adapter.
+The public API is integrated for collection HTML. Validate output paths, rewritten URLs, error behavior, cache behavior, and dev-server refresh behavior against representative content, then record any feature that must remain in a small mimifuwa.cc-specific adapter.
 
 ### 2. Define a build artifact without changing production behavior
 
@@ -84,9 +84,9 @@ Refactor the current build/publish path to produce a local artifact and manifest
 
 Have CI build once, validate that output, and pass the artifact to publication and deployment. Remove duplicate collection rendering and asset enumeration. Pull request previews must continue to use isolated content revisions and must not activate production content.
 
-### 4. Remove duplicate resource handling
+### 4. Remove duplicate resource handling — partly complete
 
-After output parity is established, replace the custom relative-image resolver and copy path with Ox Content's resource API. Retain only provider-specific R2 key mapping, manifest writing, and any embed adapter that Ox Content does not expose as a public operation.
+The custom relative-image resolver and copy path have been replaced with Ox Content's resource API. Confirm output parity and identify whether downloaded embed media or generated OG images need a narrow adapter. Retain only provider-specific R2 key mapping, manifest writing, and embed behavior that Ox Content does not expose as a public operation.
 
 ### 5. Simplify and document
 
