@@ -1,10 +1,11 @@
-import { defineHandler, defineHead, type InferProps } from "void";
+import { defineHandler, defineHead } from "void";
+import type { LinksPageProps } from "../src/route-props";
 import { siteContent } from "@/server-content";
 import { createSiteHead } from "@/site-head";
 
-export const loader = defineHandler(() => ({ links: siteContent.links }));
+export type Props = LinksPageProps;
 
-export type Props = InferProps<typeof loader>;
+export const loader = defineHandler((): Props => ({ links: siteContent.links }));
 
 export const head = defineHead((c) =>
   createSiteHead(c.req.url, {

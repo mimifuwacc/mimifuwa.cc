@@ -1,20 +1,21 @@
-import { defineHandler, defineHead, type InferProps } from "void";
+import { defineHandler, defineHead } from "void";
 import { rewriteContentAssetUrls } from "@/content-data";
+import type { PostArticlePageProps } from "../../src/route-props";
 import { fixtures, getArticlePrerenderPaths } from "@/server-content";
 
 export const prerender = true;
 
 export const getPrerenderPaths = () => getArticlePrerenderPaths("posts");
 
-export const loader = defineHandler((c) => {
+export type Props = PostArticlePageProps;
+
+export const loader = defineHandler((c): Props => {
   const slug = (c.req.param("slug") ?? "").replace(/^\/+|\/+$/g, "");
   const url = `/posts/${slug}/`;
   const source = fixtures.postContent.find((item) => item.url === url);
   const article = source ? { ...source, html: rewriteContentAssetUrls(source.html) } : null;
   return { article, hasError: false };
 });
-
-export type Props = InferProps<typeof loader>;
 
 export const head = defineHead<Props>((c, { article }) => {
   if (!article) return undefined;
