@@ -37,9 +37,9 @@ The split makes it difficult to tell which step owns resource resolution and cau
 
 Ox Content owns the content root and its Markdown processing contract. Posts and works remain collections under the configured `srcDir`. Relative resources referenced by a Markdown document are resolved in the context of that document and the source root. Embed transforms and local development behavior should be configured once and shared by preview, build, and publish.
 
-The installed Ox Content 3.10.0 package exports `writeResourceFiles`, which fingerprints and rewrites resources for host-rendered HTML. The CLI now uses this public API for collection HTML and enables resource deduplication for both preview/build and publish. The old relative-image resolver and copy path have been removed. Missing-resource diagnostics fail the transform so a broken reference cannot silently produce an incomplete artifact. The remaining compatibility work is to validate representative content output and dev refresh behavior in CI.
+The project now pins Ox Content 3.15.0. Its custom-host API can own route dispatch, static output, resource writing, dev refresh, and file-based pages while a host supplies the rendered HTML. Version 3.15 adds file-based page routing, so the site can keep its custom Vue page components and use Ox Content for the surrounding lifecycle. The CLI also uses the public `writeResourceFiles` API to fingerprint and rewrite article resources, with resource deduplication enabled for preview/build and publish. Missing-resource diagnostics fail the transform so a broken reference cannot silently produce an incomplete artifact.
 
-Ox Content does not own the site's theme. Existing Vue pages continue to render the home page, indexes, details, links, and other custom views. The design should evaluate whether Ox Content's custom-host lifecycle can coordinate those pages without requiring the standard theme. If it cannot do so cleanly, keep Vite/Void as the rendering host and integrate Ox Content through its public collection and resource APIs.
+Ox Content does not own the site's theme. Existing Vue pages continue to render the home page, indexes, details, links, and other custom views through a Vue SSR host. Ox Content's custom-host lifecycle coordinates those pages and static outputs; its standard theme is not used.
 
 ### Site application
 
