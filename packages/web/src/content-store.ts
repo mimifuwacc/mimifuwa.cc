@@ -66,7 +66,10 @@ async function readRevisionFile(bucket: ContentBucket, revision: string, path: s
   return bucket.get(contentKey(revision, path));
 }
 
-export async function readActiveContentFile(bucket: ContentBucket, path: string): Promise<ContentFileResult> {
+export async function readActiveContentFile(
+  bucket: ContentBucket,
+  path: string,
+): Promise<ContentFileResult> {
   if (isContentRevision(__CONTENT_REVISION__)) {
     return readContentRevisionFile(bucket, __CONTENT_REVISION__, path);
   }
@@ -93,7 +96,10 @@ export async function readContentRevisionFile(
   return object ? { status: "ready", object } : { status: "missing" };
 }
 
-export async function readActiveContentJson<T>(bucket: ContentBucket, path: string): Promise<ContentJsonResult<T>> {
+export async function readActiveContentJson<T>(
+  bucket: ContentBucket,
+  path: string,
+): Promise<ContentJsonResult<T>> {
   const result = await readActiveContentFile(bucket, path);
   if (result.status !== "ready") return result;
   return { status: "ready", value: (await result.object.json()) as T };

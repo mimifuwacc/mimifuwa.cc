@@ -49,18 +49,13 @@ content
   .option("--data <directory>", "Content data directory", "data")
   .option("--output <directory>", "Build output directory", "dist")
   .action(async (options: { content: string; data: string; output: string }) => {
-    await runPageCommand(
-      "build",
-      ["--emptyOutDir"],
-      bundledSiteRoot,
-      {
-        CONTENT_DIR: resolve(options.content),
-        CONTENT_DATA_DIR: resolve(options.data),
-        DEPLOY_ENV: "local",
-        WEB_OUTPUT_DIR: resolve(options.output),
-        CF_DEPLOY_ENABLED: "0",
-      },
-    );
+    await runPageCommand("build", ["--emptyOutDir"], bundledSiteRoot, {
+      CONTENT_DIR: resolve(options.content),
+      CONTENT_DATA_DIR: resolve(options.data),
+      DEPLOY_ENV: "local",
+      WEB_OUTPUT_DIR: resolve(options.output),
+      CF_DEPLOY_ENABLED: "0",
+    });
   });
 content
   .command("publish")
@@ -489,7 +484,7 @@ async function runPageCommand(
     version?: string;
   };
   const binDirectory = join(cliRoot, "node_modules", ".bin");
-  const env = {
+  const env: NodeJS.ProcessEnv = {
     ...process.env,
     ...extraEnv,
     CF_DEPLOY_ENABLED: extraEnv.CF_DEPLOY_ENABLED ?? "1",
@@ -517,7 +512,9 @@ async function runPageCommand(
     compatibility_date: "2026-12-14",
     assets: {
       binding: "ASSETS",
-      directory: relative(cwd, resolve(env.WEB_OUTPUT_DIR ?? join(cwd, "dist/client"))).split(sep).join("/"),
+      directory: relative(cwd, resolve(env.WEB_OUTPUT_DIR ?? join(cwd, "dist/client")))
+        .split(sep)
+        .join("/"),
       run_worker_first: ["/api/*"],
     },
     r2_buckets: [

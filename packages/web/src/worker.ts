@@ -101,7 +101,11 @@ async function ogImage(request: Request, env: Env) {
 
   const contentLengthHeader = upstream.headers.get("content-length");
   const contentLength = contentLengthHeader === null ? undefined : Number(contentLengthHeader);
-  if (contentLength !== undefined && Number.isFinite(contentLength) && contentLength > 20 * 1024 * 1024) {
+  if (
+    contentLength !== undefined &&
+    Number.isFinite(contentLength) &&
+    contentLength > 20 * 1024 * 1024
+  ) {
     return new Response(null, { status: 413 });
   }
 

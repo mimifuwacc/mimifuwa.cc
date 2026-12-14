@@ -137,7 +137,9 @@ export function mimifuwaccContentEmbeds(
             // Ox Content invalidates its Vite module graph; invalidate the
             // Worker environment's cached collection module as well.
             for (const environment of Object.values(server.environments)) {
-              const module = environment.moduleGraph.getModuleById("\0virtual:ox-content/collections");
+              const module = environment.moduleGraph.getModuleById(
+                "\0virtual:ox-content/collections",
+              );
               if (module) environment.moduleGraph.invalidateModule(module);
             }
             if (reloadTimer) clearTimeout(reloadTimer);
@@ -354,12 +356,13 @@ async function findContentDocument(sourceDir: string, entryPath: string) {
     throw new Error(`Article path ${JSON.stringify(entryPath)} escapes the content directory`);
   }
   for (const extension of [".md", ".mdx", ".markdown"]) {
-    const file = `${documentBase}${extension}`;
-    try {
-      await readFile(file);
-      return file;
-    } catch {
-      // Try the next supported article extension.
+    for (const file of [`${documentBase}${extension}`, join(documentBase, `index${extension}`)]) {
+      try {
+        await readFile(file);
+        return file;
+      } catch {
+        // Try the next supported document path.
+      }
     }
   }
   throw new Error(`Could not find the Markdown source for ${entryPath}`);

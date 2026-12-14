@@ -39,7 +39,10 @@ async function renderDocument(
     render: () => h(SiteLayout, { currentPath: path }, { default: () => h(component, props) }),
   });
   const body = await renderToString(app);
-  const payload = JSON.stringify({ component: componentName(component), props, path }).replace(/</g, "\\u003c");
+  const payload = JSON.stringify({ component: componentName(component), props, path }).replace(
+    /</g,
+    "\\u003c",
+  );
   const styles = context.assets.ssrStylesheets({
     modules: ["/src/**/*.vue"],
   });
@@ -93,7 +96,8 @@ const siteHead = (url: string, title: string, description: string, path: string)
 };
 
 function articleHead(url: string, title: string, description: string, path: string) {
-  const origin = __SITE_ORIGIN__ || (import.meta.env.DEV ? new URL(url || "http://localhost:5173").origin : "");
+  const origin =
+    __SITE_ORIGIN__ || (import.meta.env.DEV ? new URL(url || "http://localhost:5173").origin : "");
   const pageUrl = origin ? new URL(path, origin).href : path;
   const imagePath =
     __DEPLOY_ENV__ === "preview" ? "/og/default.png" : `/og${path.replace(/\/$/, "")}.png`;
@@ -116,9 +120,16 @@ function articleHead(url: string, title: string, description: string, path: stri
   };
 }
 
-function route(path: string, component: Component, props: Record<string, unknown>, head: PageHead) {
+function route(
+  path: string,
+  component: Component,
+  props: Record<string, unknown>,
+  head: PageHead,
+  inputPath?: string,
+) {
   return {
     path,
+    inputPath,
     async render(context: HostContext) {
       return renderDocument(context, component, props, path, head);
     },
@@ -133,7 +144,11 @@ const routes: Array<{
   route(
     "/",
     HomePage,
-    { posts: fixtures.posts.slice(0, 6), works: fixtures.works.slice(0, 6), about: siteContent.about },
+    {
+      posts: fixtures.posts.slice(0, 6),
+      works: fixtures.works.slice(0, 6),
+      about: siteContent.about,
+    },
     siteHead(__SITE_ORIGIN__, "mimifuwa.cc", "Web App Developer / ヰ組", "/"),
   ),
   route(
@@ -141,12 +156,14 @@ const routes: Array<{
     PostListPage,
     { posts: fixtures.posts, hasError: false },
     siteHead(__SITE_ORIGIN__, "Posts", "Notes & Thoughts", "/posts/"),
+    collections.posts.find((item) => item.path === "/posts")?.path,
   ),
   route(
     "/works/",
     WorksPage,
     { works: fixtures.works, hasError: false },
     siteHead(__SITE_ORIGIN__, "Works", "Things I’ve made", "/works/"),
+    collections.works.find((item) => item.path === "/works")?.path,
   ),
   route(
     "/links/",
@@ -163,7 +180,9 @@ const routes: Array<{
 ];
 
 for (const article of fixtures.postContent) {
-  const entry = collections.posts.find((item) => `${item.path.replace(/\/$/, "")}/` === article.url);
+  const entry = collections.posts.find(
+    (item) => `${item.path.replace(/\/$/, "")}/` === article.url,
+  );
   const path = article.url;
   routes.push({
     path,
@@ -175,7 +194,12 @@ for (const article of fixtures.postContent) {
         PostArticlePage,
         { article: value, hasError: false },
         path,
-        articleHead(__SITE_ORIGIN__, article.title, article.description ?? "mimifuwa.cc の記事", path),
+        articleHead(
+          __SITE_ORIGIN__,
+          article.title,
+          article.description ?? "mimifuwa.cc の記事",
+          path,
+        ),
       );
     },
   });
