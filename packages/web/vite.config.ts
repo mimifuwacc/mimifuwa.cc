@@ -27,7 +27,7 @@ const config = {
   appType: "custom" as const,
   build: { outDir: outputDir },
   environments: {
-    worker: {
+    ssr: {
       optimizeDeps: {
         include: ["@braintree/sanitize-url"],
       },

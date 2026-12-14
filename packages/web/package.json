@@ -18,5 +18,8 @@
     "vite-plus": "catalog:",
     "vize": "0.797.0",
     "vue": "3.6.0-rc.19"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0"
   }
 }
