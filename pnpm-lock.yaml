@@ -292,6 +292,10 @@ importers:
       vue:
         specifier: 3.6.0-rc.19
         version: 3.6.0-rc.19(typescript@7.0.2)
+    devDependencies:
+      '@types/node':
+        specifier: ^26.0.0
+        version: 26.6.12
 
 packages:
 

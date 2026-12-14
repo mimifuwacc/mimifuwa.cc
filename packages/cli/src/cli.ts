@@ -493,6 +493,10 @@ async function runPageCommand(
       (packageManifest.version ? `v${packageManifest.version.replace(/^v/, "")}` : "dev"),
     PATH: `${binDirectory}${process.platform === "win32" ? ";" : ":"}${process.env.PATH ?? ""}`,
   };
+  if (action === "build") {
+    await runCli("vp", [action, ...args], { ...env, CF_DEPLOY_ENABLED: "0" });
+    return;
+  }
   if (env.CF_DEPLOY_ENABLED !== "1") {
     await runCli("vp", [action, ...args]);
     return;
@@ -509,7 +513,7 @@ async function runPageCommand(
     $schema: "node_modules/wrangler/config-schema.json",
     name: env.CLOUDFLARE_WORKER_NAME ?? "mimifuwa-cc-local",
     main: "src/worker.ts",
-    compatibility_date: "2026-12-14",
+    compatibility_date: "2026-11-23",
     assets: {
       binding: "ASSETS",
       directory: relative(cwd, resolve(env.WEB_OUTPUT_DIR ?? join(cwd, "dist/client")))
@@ -528,7 +532,7 @@ async function runPageCommand(
   try {
     await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`);
     if (action === "deploy") {
-      await runCli("vp", ["build"]);
+      await runCli("vp", ["build"], { ...env, CF_DEPLOY_ENABLED: "0" });
       await runCli("wrangler", [
         "deploy",
         ...args.filter((arg) => arg !== "--platform" && arg !== "cloudflare"),
@@ -541,11 +545,15 @@ async function runPageCommand(
     else await writeFile(configPath, previousConfig);
   }
 
-  async function runCli(executable: string, commandArgs: string[]) {
+  async function runCli(
+    executable: string,
+    commandArgs: string[],
+    childEnv: NodeJS.ProcessEnv = env,
+  ) {
     await new Promise<void>((resolvePromise, rejectPromise) => {
       const child = spawn(executable, commandArgs, {
         cwd,
-        env,
+        env: childEnv,
         stdio: "inherit",
         shell: process.platform === "win32",
       });
