@@ -17,7 +17,7 @@
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "vize": "0.797.0",
-    "void": "1.11.0",
+    "void": "1.14.0",
     "vue": "3.6.0-rc.19"
   }
 }
