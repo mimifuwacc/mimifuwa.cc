@@ -1,13 +1,18 @@
-import { storage } from "void/storage";
-
 const revisionPattern = /^[a-f0-9]{7,64}$/;
-type StoredContent = NonNullable<Awaited<ReturnType<typeof storage.get>>>;
+export interface ContentObject {
+  body: ReadableStream<Uint8Array>;
+  json(): Promise<unknown>;
+  writeHttpMetadata(headers: Headers): void;
+}
+export interface ContentBucket {
+  get(key: string): Promise<ContentObject | null>;
+}
 type AssetManifest = { version: 1; files: Record<string, { key: string }> };
 
 export type ContentFileResult =
   | { status: "unpublished" }
   | { status: "missing" }
-  | { status: "ready"; object: StoredContent };
+  | { status: "ready"; object: ContentObject };
 
 export type ContentJsonResult<T> =
   | { status: "unpublished" }
@@ -24,11 +29,11 @@ export const isPublishedContentAssetPath = (path: string) =>
 const contentKey = (revision: string, path: string) => `content/revisions/${revision}/${path}`;
 const manifestCache = new Map<string, Promise<AssetManifest | undefined>>();
 
-async function readAssetManifest(revision: string) {
+async function readAssetManifest(bucket: ContentBucket, revision: string) {
   let pending = manifestCache.get(revision);
   if (!pending) {
     pending = (async () => {
-      const object = await storage.get(contentKey(revision, "assets.json"));
+      const object = await bucket.get(contentKey(revision, "assets.json"));
       if (!object) return undefined;
       const value: unknown = await object.json();
       if (
@@ -49,24 +54,24 @@ async function readAssetManifest(revision: string) {
   return pending;
 }
 
-async function readRevisionFile(revision: string, path: string) {
-  const manifest = await readAssetManifest(revision);
+async function readRevisionFile(bucket: ContentBucket, revision: string, path: string) {
+  const manifest = await readAssetManifest(bucket, revision);
   const asset = manifest?.files[path];
   if (asset && /^content\/assets\/[a-f0-9]{64}$/.test(asset.key)) {
-    const object = await storage.get(asset.key);
+    const object = await bucket.get(asset.key);
     if (object) return object;
   }
 
   // Keep older published revisions readable while the asset store migrates.
-  return storage.get(contentKey(revision, path));
+  return bucket.get(contentKey(revision, path));
 }
 
-export async function readActiveContentFile(path: string): Promise<ContentFileResult> {
+export async function readActiveContentFile(bucket: ContentBucket, path: string): Promise<ContentFileResult> {
   if (isContentRevision(__CONTENT_REVISION__)) {
-    return readContentRevisionFile(__CONTENT_REVISION__, path);
+    return readContentRevisionFile(bucket, __CONTENT_REVISION__, path);
   }
 
-  const manifest = await storage.get("content/active-revision.json");
+  const manifest = await bucket.get("content/active-revision.json");
   if (!manifest) return { status: "unpublished" };
 
   const value: unknown = await manifest.json();
@@ -74,21 +79,22 @@ export async function readActiveContentFile(path: string): Promise<ContentFileRe
     value && typeof value === "object" && "revision" in value ? value.revision : undefined;
   if (!isContentRevision(revision)) return { status: "unpublished" };
 
-  const object = await readRevisionFile(revision, path);
+  const object = await readRevisionFile(bucket, revision, path);
   return object ? { status: "ready", object } : { status: "missing" };
 }
 
 export async function readContentRevisionFile(
+  bucket: ContentBucket,
   revision: string,
   path: string,
 ): Promise<ContentFileResult> {
   if (!isContentRevision(revision)) return { status: "missing" };
-  const object = await readRevisionFile(revision, path);
+  const object = await readRevisionFile(bucket, revision, path);
   return object ? { status: "ready", object } : { status: "missing" };
 }
 
-export async function readActiveContentJson<T>(path: string): Promise<ContentJsonResult<T>> {
-  const result = await readActiveContentFile(path);
+export async function readActiveContentJson<T>(bucket: ContentBucket, path: string): Promise<ContentJsonResult<T>> {
+  const result = await readActiveContentFile(bucket, path);
   if (result.status !== "ready") return result;
   return { status: "ready", value: (await result.object.json()) as T };
 }

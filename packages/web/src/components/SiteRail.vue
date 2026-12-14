@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import { Link } from "@void/vue";
+import SiteLink from "@/components/SiteLink.vue";
 import { ArrowUp } from "@lucide/vue";
 import { IconGithub, IconTwitter } from "@iconify-prerendered/vue-fa-brands";
 const appVersion = __APP_VERSION__;
@@ -43,10 +43,10 @@ onBeforeUnmount(() => window.removeEventListener("scroll", handleScroll));
     :class="{ 'has-back-to-top': showBackToTop, 'scroll-ready': scrollReady }"
     aria-label="Site shortcuts"
   >
-    <Link aria-label="mimifuwa.cc Top" class="site-signature" href="/">
+    <SiteLink aria-label="mimifuwa.cc Top" class="site-signature" href="/">
       <span aria-hidden="true" class="site-version">{{ siteRailLabel }}</span>
       <span aria-hidden="true" class="site-url">https://mimifuwa.cc/</span>
-    </Link>
+    </SiteLink>
     <div class="site-rail-middle">
       <p class="site-rail-note">fa6c2a8f-27b1-4611-a0f5-19b0d6c20612</p>
       <nav aria-label="Social links" class="site-rail-socials">

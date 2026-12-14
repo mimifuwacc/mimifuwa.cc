@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { sanitizeUrl } from "@braintree/sanitize-url";
-import { Link } from "@void/vue";
+import SiteLink from "@/components/SiteLink.vue";
 
 withDefaults(
   defineProps<{
@@ -17,7 +17,7 @@ withDefaults(
 </script>
 
 <template>
-  <Link
+  <SiteLink
     v-if="href"
     class="button"
     :class="`button--${variant}`"
@@ -26,7 +26,7 @@ withDefaults(
     :rel="external ? 'noopener noreferrer' : undefined"
   >
     <slot />
-  </Link>
+  </SiteLink>
   <button v-else class="button" :class="`button--${variant}`" :type="type">
     <slot />
   </button>

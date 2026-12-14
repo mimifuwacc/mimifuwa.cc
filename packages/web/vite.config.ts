@@ -1,10 +1,10 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { createOxContentCustomHostPlugin } from "@ox-content/vite-plugin/custom-host";
 import { mimifuwaccContent } from "../cli/dist/vite.js";
 import { defineConfig } from "@vizejs/vite-plugin/vite-plus";
-import { voidVue } from "@void/vue/plugin";
-import { voidPlugin } from "void";
 
 const appDir = dirname(fileURLToPath(import.meta.url));
 const appVersion = (() => {
@@ -22,9 +22,12 @@ const appVersion = (() => {
 const sampleContentDir = resolve(appDir, "../sample-content");
 const contentDir = process.env.CONTENT_DIR ?? resolve(sampleContentDir, "articles");
 const contentDataDir = process.env.CONTENT_DATA_DIR ?? resolve(sampleContentDir, "data");
+const outputDir = process.env.WEB_OUTPUT_DIR ?? "dist/client";
 const config = {
+  appType: "custom" as const,
+  build: { outDir: outputDir },
   environments: {
-    void_worker: {
+    worker: {
       optimizeDeps: {
         include: ["@braintree/sanitize-url"],
       },
@@ -54,8 +57,21 @@ const config = {
         works: { source: "works/**/*", include: ["html"] },
       },
     }),
-    voidPlugin(),
-    ...voidVue(),
+    createOxContentCustomHostPlugin({
+      host: "/src/ox-host.ts",
+      oxContent: {
+        srcDir: contentDir,
+        outDir: outputDir,
+        collections: {
+          posts: { source: "posts/**/*", include: ["html"] },
+          works: { source: "works/**/*", include: ["html"] },
+        },
+      },
+      ssrStylesheets: {
+        modules: ["/src/**/*.vue"],
+      },
+    }),
+    ...(process.env.CF_DEPLOY_ENABLED === "1" ? [cloudflare()] : []),
   ],
 };
 

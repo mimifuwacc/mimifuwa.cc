@@ -1,20 +1,14 @@
 <script setup lang="ts">
 import { sanitizeUrl } from "@braintree/sanitize-url";
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { Link, useNavigation, useRouter } from "@void/vue";
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import SiteLink from "@/components/SiteLink.vue";
 import { Menu, Moon, Sun, X } from "@lucide/vue";
 
-const router = useRouter();
-const navigation = useNavigation();
 const menuOpen = ref(false);
 const menuDialog = ref<HTMLDialogElement>();
 const isDark = ref(false);
 const isScrolled = ref(false);
-const progressVisible = ref(false);
-let showProgressTimeout: ReturnType<typeof setTimeout> | undefined;
-let hideProgressTimeout: ReturnType<typeof setTimeout> | undefined;
-let historyNavigationTimeout: ReturnType<typeof setTimeout> | undefined;
-let isHistoryNavigation = false;
+const props = defineProps<{ currentPath: string }>();
 const navItems = [
   { href: "/", label: "Top" },
   { href: "/posts/", label: "Posts" },
@@ -23,47 +17,13 @@ const navItems = [
   { href: "/links/", label: "Links" },
 ];
 
-const currentPath = computed(() => {
-  const pathname = router.url.pathname.replace(/\/{2,}/g, "/");
-  return pathname === "/" ? pathname : `${pathname.replace(/\/$/, "")}/`;
-});
 const isActive = (href: string) => {
   const normalizedHref = href === "/" ? href : `${href.replace(/\/$/, "")}/`;
   return (
-    currentPath.value === normalizedHref ||
-    (normalizedHref !== "/" && currentPath.value.startsWith(normalizedHref))
+    props.currentPath === normalizedHref ||
+    (normalizedHref !== "/" && props.currentPath.startsWith(normalizedHref))
   );
 };
-
-watch(
-  () => navigation.state,
-  (state) => {
-    clearTimeout(showProgressTimeout);
-    clearTimeout(hideProgressTimeout);
-
-    if (state === "idle") {
-      isHistoryNavigation = false;
-      clearTimeout(historyNavigationTimeout);
-      if (progressVisible.value) {
-        hideProgressTimeout = setTimeout(() => {
-          progressVisible.value = false;
-        }, 180);
-      }
-      return;
-    }
-
-    if (isHistoryNavigation) {
-      clearTimeout(historyNavigationTimeout);
-      return;
-    }
-
-    if (!progressVisible.value) {
-      showProgressTimeout = setTimeout(() => {
-        progressVisible.value = true;
-      }, 120);
-    }
-  },
-);
 
 watch(menuOpen, async (open) => {
   if (!open) return;
@@ -85,7 +45,6 @@ const toggleTheme = () => {
 };
 
 onMounted(() => {
-  window.addEventListener("popstate", onHistoryNavigation);
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
@@ -103,51 +62,26 @@ const onScroll = () => {
   isScrolled.value = window.scrollY > 0;
 };
 
-const onHistoryNavigation = () => {
-  isHistoryNavigation = true;
-  clearTimeout(showProgressTimeout);
-  clearTimeout(hideProgressTimeout);
-  progressVisible.value = false;
-
-  clearTimeout(historyNavigationTimeout);
-  historyNavigationTimeout = setTimeout(() => {
-    isHistoryNavigation = false;
-  }, 1500);
-};
-
 onBeforeUnmount(() => {
-  window.removeEventListener("popstate", onHistoryNavigation);
   window.removeEventListener("scroll", onScroll);
-  clearTimeout(showProgressTimeout);
-  clearTimeout(hideProgressTimeout);
-  clearTimeout(historyNavigationTimeout);
 });
 </script>
 
 <template>
-  <div
-    aria-label="Loading page"
-    class="navigation-progress"
-    :class="{ 'is-active': progressVisible }"
-    :aria-hidden="!progressVisible"
-    role="progressbar"
-  >
-    <span />
-  </div>
   <header class="site-header" :class="{ 'is-scrolled': isScrolled }">
     <div class="header-inner">
       <div class="header-brand-row">
-        <Link class="brand" href="/">mimifuwa.cc</Link>
+        <SiteLink class="brand" href="/">mimifuwa.cc</SiteLink>
       </div>
       <nav aria-label="Main navigation" class="desktop-nav">
-        <Link
+        <SiteLink
           v-for="item in navItems"
           :key="item.href"
           :href="sanitizeUrl(item.href)"
           :aria-current="isActive(item.href) ? 'page' : undefined"
         >
           <span>{{ item.label }}</span>
-        </Link>
+        </SiteLink>
       </nav>
       <div class="header-theme">
         <button
@@ -207,7 +141,7 @@ onBeforeUnmount(() => {
         </button>
       </div>
       <nav aria-label="Main navigation" class="mobile-menu-links">
-        <Link
+        <SiteLink
           v-for="item in navItems"
           :key="item.href"
           :href="sanitizeUrl(item.href)"
@@ -215,7 +149,7 @@ onBeforeUnmount(() => {
           @click="menuOpen = false"
         >
           {{ item.label }}
-        </Link>
+        </SiteLink>
       </nav>
     </div>
   </dialog>
