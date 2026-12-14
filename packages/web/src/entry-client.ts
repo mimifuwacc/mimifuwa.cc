@@ -1,4 +1,4 @@
-import { createSSRApp, h } from "vue";
+import { createSSRApp, h, type Component } from "vue";
 import SiteLayout from "@/components/SiteLayout.vue";
 import HomePage from "@/pages/HomePage.vue";
 import LinksPage from "@/pages/LinksPage.vue";
@@ -26,7 +26,7 @@ if (root && state) {
     props: Record<string, unknown>;
     path: string;
   };
-  const Page = pages[payload.component];
+  const Page = pages[payload.component] as unknown as Component;
   createSSRApp({
     render: () =>
       h(SiteLayout, { currentPath: payload.path }, { default: () => h(Page, payload.props) }),
