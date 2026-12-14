@@ -16,9 +16,7 @@ await cp(source, destination, {
     !relative(source, path)
       .split(sep)
       .some((part) =>
-        [".git", ".cloudflare", "dist", "node_modules", "public/ox-content"].includes(
-          part,
-        ),
+        [".git", ".cloudflare", "dist", "node_modules", "public/ox-content"].includes(part),
       ),
 });
 await rm(bundledSampleContent, { recursive: true, force: true });
