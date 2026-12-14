@@ -134,14 +134,10 @@ export function mimifuwaccContentEmbeds(
           }
 
           if (contentDocumentExtensions.test(file)) {
-            // Ox Content invalidates the default Vite module graph, but the
-            // site's SSR renderer runs in the void_worker environment. Make
-            // its cached collection module reload from Ox Content's refreshed
-            // source as well.
+            // Ox Content invalidates its Vite module graph; invalidate the
+            // Worker environment's cached collection module as well.
             for (const environment of Object.values(server.environments)) {
-              const module = environment.moduleGraph.getModuleById(
-                "\0virtual:ox-content/collections",
-              );
+              const module = environment.moduleGraph.getModuleById("\0virtual:ox-content/collections");
               if (module) environment.moduleGraph.invalidateModule(module);
             }
             if (reloadTimer) clearTimeout(reloadTimer);

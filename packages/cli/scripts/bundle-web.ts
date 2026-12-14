@@ -16,10 +16,10 @@ await cp(source, destination, {
     !relative(source, path)
       .split(sep)
       .some((part) =>
-        [".git", ".void", ".cloudflare", "dist", "node_modules", "public/ox-content"].includes(
+        [".git", ".cloudflare", "dist", "node_modules", "public/ox-content"].includes(
           part,
         ),
-      ) && !path.endsWith(".void-wrangler.jsonc"),
+      ),
 });
 await rm(bundledSampleContent, { recursive: true, force: true });
 await cp(sampleContent, bundledSampleContent, { recursive: true });
