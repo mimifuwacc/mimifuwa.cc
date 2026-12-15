@@ -72,7 +72,9 @@ const config = {
       },
       build: { transformHtml: false },
     }),
-    ...(process.env.CF_DEPLOY_ENABLED === "1" ? [cloudflare()] : []),
+    ...(process.env.CF_DEPLOY_ENABLED === "1"
+      ? [cloudflare({ viteEnvironment: { name: "worker" } })]
+      : []),
   ],
 };
 
