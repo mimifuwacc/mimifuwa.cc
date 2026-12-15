@@ -25,7 +25,7 @@ const contentDataDir = process.env.CONTENT_DATA_DIR ?? resolve(sampleContentDir,
 const outputDir = process.env.WEB_OUTPUT_DIR ?? "dist/client";
 const config = {
   appType: "custom" as const,
-  build: { outDir: outputDir },
+  build: { manifest: true, outDir: outputDir },
   environments: {
     ssr: {
       optimizeDeps: {
@@ -70,6 +70,7 @@ const config = {
       ssrStylesheets: {
         modules: ["/src/**/*.vue"],
       },
+      build: { transformHtml: false },
     }),
     ...(process.env.CF_DEPLOY_ENABLED === "1" ? [cloudflare()] : []),
   ],
