@@ -48,6 +48,7 @@ async function renderDocument(
   });
   const assets = context.assets.document({
     head: `<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">${renderHead(head).html}`,
+    manifest: context.assets.clientManifest,
     links: [
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       {
@@ -67,7 +68,7 @@ async function renderDocument(
     ],
     sharedStyles: [],
     pageStyles: styles.stylesheets,
-    clientEntries: ["/src/entry-client.ts"],
+    clientEntries: ["index.html"],
   });
   return {
     html: `<!doctype html><html lang="ja"><head>${assets.headHtml}${themeBootstrap}</head><body><div id="app">${body}</div><script id="__SITE_PROPS__" type="application/json">${payload}</script></body></html>`,
@@ -91,9 +92,16 @@ const siteHead = (url: string, title: string, description: string, path: string)
     ogType: "website",
     twitterCard: "summary_large_image",
     social: true,
-    metas: [{ name: "theme-color", content: "#ffffff" }],
+    metas: [
+      { property: "og:title", content: shareTitle(title) },
+      { name: "twitter:title", content: shareTitle(title) },
+      { name: "theme-color", content: "#ffffff" },
+    ],
   };
 };
+
+const shareTitle = (title: string) =>
+  title === "mimifuwa.cc" ? "mimifuwacc" : `${title} - mimifuwacc`;
 
 function articleHead(url: string, title: string, description: string, path: string) {
   const origin =
@@ -104,7 +112,7 @@ function articleHead(url: string, title: string, description: string, path: stri
   const image = origin ? new URL(imagePath, origin).href : imagePath;
   return {
     site: { name: "mimifuwa.cc", ...(origin ? { url: origin } : {}) },
-    title: `${title} - mimifuwa.cc`,
+    title,
     description,
     canonical: pageUrl,
     ogImage: image,
@@ -112,6 +120,8 @@ function articleHead(url: string, title: string, description: string, path: stri
     twitterCard: "summary_large_image",
     social: true,
     metas: [
+      { property: "og:title", content: shareTitle(title) },
+      { name: "twitter:title", content: shareTitle(title) },
       { name: "theme-color", content: "#ffffff" },
       { property: "og:image:width", content: "1200" },
       { property: "og:image:height", content: "630" },
