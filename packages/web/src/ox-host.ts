@@ -25,6 +25,15 @@ const components = {
   work: WorkDetailPage,
   onrepeat: OnRepeatPage,
 };
+const componentModules = new Map<Component, string>([
+  [HomePage, "/src/pages/HomePage.vue"],
+  [PostListPage, "/src/pages/PostListPage.vue"],
+  [PostArticlePage, "/src/pages/PostArticlePage.vue"],
+  [LinksPage, "/src/pages/LinksPage.vue"],
+  [WorksPage, "/src/pages/WorksPage.vue"],
+  [WorkDetailPage, "/src/pages/WorkDetailPage.vue"],
+  [OnRepeatPage, "/src/pages/OnRepeatPage.vue"],
+]);
 
 type HostContext = OxContentCustomHostRenderContext;
 
@@ -44,7 +53,7 @@ async function renderDocument(
     "\\u003c",
   );
   const styles = context.assets.ssrStylesheets({
-    modules: ["/src/**/*.vue"],
+    modules: ["/src/components/SiteLayout.vue", componentModules.get(component)!],
   });
   const assets = context.assets.document({
     head: `<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">${renderHead(head).html}`,
@@ -68,7 +77,7 @@ async function renderDocument(
     ],
     sharedStyles: [],
     pageStyles: styles.stylesheets,
-    clientEntries: ["index.html"],
+    clientEntries: [import.meta.env.DEV ? "/src/entry-client.ts" : "index.html"],
   });
   return {
     html: `<!doctype html><html lang="ja"><head>${assets.headHtml}${themeBootstrap}</head><body><div id="app">${body}</div><script id="__SITE_PROPS__" type="application/json">${payload}</script></body></html>`,
@@ -236,5 +245,6 @@ for (const work of fixtures.workContent) {
 
 export default {
   routes,
-  notFound: () => ({ text: "Not Found", status: 404, contentType: "text/plain" }),
+  notFound: () =>
+    import.meta.env.DEV ? undefined : { text: "Not Found", status: 404, contentType: "text/plain" },
 };
