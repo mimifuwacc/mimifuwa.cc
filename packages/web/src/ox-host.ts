@@ -12,6 +12,7 @@ import WorksPage from "@/pages/WorksPage.vue";
 import SiteLayout from "@/components/SiteLayout.vue";
 import { fixtures, siteContent, collections } from "@/server-content";
 import { rewriteContentAssetUrls } from "@/content-data";
+import { getHatenaPosts } from "@/hatena-feed";
 
 type PageHead = Parameters<typeof renderHead>[0];
 const themeBootstrap = `<script>(()=>{let saved;try{saved=localStorage.getItem("theme")}catch{}const dark=saved==="dark"||(!saved&&matchMedia("(prefers-color-scheme: dark)").matches);const root=document.documentElement;root.dataset.theme=dark?"dark":"light";root.style.backgroundColor=dark?"#000000":"#ffffff";root.style.color=dark?"#ffffff":"#000000";root.style.colorScheme=dark?"dark":"light";document.querySelector('meta[name="theme-color"]')?.setAttribute("content",dark?"#000000":"#ffffff")})();</script>`;
@@ -60,6 +61,16 @@ async function renderDocument(
     manifest: context.assets.clientManifest,
     links: [
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      ...(path === "/"
+        ? [
+            {
+              rel: "alternate",
+              href: "https://mimifuwacc.hatenablog.com/rss",
+              type: "application/rss+xml",
+              title: "ハーフダチョウの会 RSS",
+            },
+          ]
+        : []),
       {
         rel: "preload",
         href: "/fonts/noto-sans-mono-latin-wght-normal.woff2",
@@ -150,7 +161,9 @@ function route(
     path,
     inputPath,
     async render(context: HostContext) {
-      return renderDocument(context, component, props, path, head);
+      const pageProps =
+        component === HomePage ? { ...props, hatenaPosts: await getHatenaPosts() } : props;
+      return renderDocument(context, component, pageProps, path, head);
     },
   };
 }

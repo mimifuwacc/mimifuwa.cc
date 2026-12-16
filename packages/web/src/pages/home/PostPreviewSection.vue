@@ -9,7 +9,7 @@ defineProps<{ posts: PostSummary[] }>();
 </script>
 
 <template>
-  <SiteSection v-if="posts.length" id="post-section" eyebrow="Notes & Thoughts" title="Posts">
+  <SiteSection v-if="posts.length" id="post-section" eyebrow="Tech Articles" title="Posts">
     <template #action>
       <SiteButton class="post-action-desktop" href="/posts/">
         See more <ArrowRight aria-hidden="true" class="icon" />
@@ -19,8 +19,7 @@ defineProps<{ posts: PostSummary[] }>();
       <PostCard v-for="post in posts" :key="post.url" :post="post" />
     </div>
     <div class="post-actions-mobile">
-      <SiteButton href="/posts/">See more <ArrowRight aria-hidden="true" class="icon" /></SiteButton
-      >
+      <SiteButton href="/posts/">See more <ArrowRight aria-hidden="true" class="icon" /></SiteButton>
     </div>
   </SiteSection>
 </template>
