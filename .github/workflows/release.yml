@@ -116,7 +116,7 @@ jobs:
 
       - name: Install Nix
         if: steps.release-check.outputs.skip != 'true'
-        uses: cachix/install-nix-action@v32.1.0
+        uses: cachix/install-nix-action@v32.1.1
 
       - name: Setup Node.js
         if: steps.release-check.outputs.skip != 'true'
