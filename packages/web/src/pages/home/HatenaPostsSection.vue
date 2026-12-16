@@ -18,13 +18,8 @@ const formatDate = (date?: string) => {
 <template>
   <SiteSection id="hatena-posts" eyebrow="Notes & Thoughts" title="Hatena Blog">
     <template #action>
-      <SiteButton
-        class="blog-home-link"
-        external
-        href="https://mimifuwacc.hatenablog.com/"
-        variant="outline"
-      >
-        ブログを読む <ArrowRight aria-hidden="true" class="icon" />
+      <SiteButton class="blog-home-link" external href="https://mimifuwacc.hatenablog.com/">
+        See more <ArrowRight aria-hidden="true" class="icon" />
       </SiteButton>
     </template>
     <div v-if="posts.length" class="hatena-post-list">
