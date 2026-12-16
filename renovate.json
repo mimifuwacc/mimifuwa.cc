@@ -14,12 +14,21 @@
   },
   "packageRules": [
     {
-      "groupName": "vite-plus",
+      "groupName": "Vite toolchain",
       "matchPackageNames": [
+        "vite",
         "vite-plus",
         "@voidzero-dev/vite-plus-core",
         "@voidzero-dev/vite-plus-test"
       ]
+    },
+    {
+      "groupName": "Vue framework",
+      "matchPackageNames": ["vue", "@vue/compiler-sfc"]
+    },
+    {
+      "groupName": "Cloudflare tooling",
+      "matchPackageNames": ["@cloudflare/vite-plugin", "wrangler", "cf"]
     },
     {
       "description": "Automatically merge patch and minor dependency updates after CI passes",
