@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowRight, Pin } from "@lucide/vue";
-import { Link } from "@void/vue";
+import SiteLink from "@/components/SiteLink.vue";
 import { sanitizeUrl } from "@braintree/sanitize-url";
 import type { WorkItem } from "@/types/work";
 import InlineTagList from "@/components/InlineTagList.vue";
@@ -17,7 +17,7 @@ const formatDate = (date?: string) => {
 </script>
 
 <template>
-  <Link class="work-card" :href="sanitizeUrl(work.url)">
+  <SiteLink class="work-card" :href="sanitizeUrl(work.url)">
     <div class="work-card-body">
       <div class="work-card-meta">
         <span class="work-card-meta-leading">
@@ -37,7 +37,7 @@ const formatDate = (date?: string) => {
         variant="outlined"
       />
     </div>
-  </Link>
+  </SiteLink>
 </template>
 
 <style scoped>
