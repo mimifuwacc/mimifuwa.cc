@@ -9,7 +9,7 @@ defineProps<{ posts: PostSummary[] }>();
 </script>
 
 <template>
-  <SiteSection v-if="posts.length" id="post-section" eyebrow="Notes & Thoughts" title="Posts">
+  <SiteSection v-if="posts.length" id="post-section" eyebrow="Tech Articles" title="Posts">
     <template #action>
       <SiteButton class="post-action-desktop" href="/posts/">
         See more <ArrowRight aria-hidden="true" class="icon" />

@@ -8,6 +8,7 @@ export default defineConfig({
     compatibilityDate: "2026-11-23",
     assets: { runWorkerFirst: ["/api/*"] },
     env: {
+      ASSETS: bindings.assets(),
       STORAGE: bindings.r2({ name: process.env.CONTENT_BUCKET ?? "mimifuwa-cc-local-storage" }),
     },
   },
