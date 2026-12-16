@@ -33,7 +33,7 @@
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "vize": "0.895.0",
-    "wrangler": "4.172.1",
+    "wrangler": "4.173.1",
     "vue": "3.6.0-rc.19"
   },
   "bin": {
