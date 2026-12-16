@@ -20,7 +20,7 @@
   ],
   "dependencies": {
     "@braintree/sanitize-url": "7.1.2",
-    "@cloudflare/vite-plugin": "2.0.3",
+    "@cloudflare/vite-plugin": "2.1.0",
     "commander": "15.1.0",
     "@iconify-prerendered/vue-fa-brands": "^0.28.1722793346",
     "@lucide/vue": "^1.61.0",
