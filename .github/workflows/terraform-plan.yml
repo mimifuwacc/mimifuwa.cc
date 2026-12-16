@@ -35,7 +35,7 @@ jobs:
 
       - run: tofu validate
 
-      - uses: actions/create-github-app-token@v2
+      - uses: actions/create-github-app-token@v3
         id: github-token
         with:
           app-id: ${{ secrets.CONTENT_REPO_APP_CLIENT_ID }}
