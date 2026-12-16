@@ -18,12 +18,7 @@ const formatDate = (date?: string) => {
 <template>
   <SiteSection id="hatena-posts" eyebrow="Notes & Thoughts" title="Hatena Blog">
     <template #action>
-      <SiteButton
-        class="blog-home-link"
-        external
-        href="https://mimifuwacc.hatenablog.com/"
-        variant="outline"
-      >
+      <SiteButton class="blog-home-link" external href="https://mimifuwacc.hatenablog.com/">
         ブログを読む <ArrowRight aria-hidden="true" class="icon" />
       </SiteButton>
     </template>
