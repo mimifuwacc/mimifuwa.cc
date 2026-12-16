@@ -13,9 +13,10 @@ repository so each repository owns its own deployment settings.
 | Cloudflare zone ID                              | Terraform variable                                                   |
 | Cloudflare API token                            | 1Password for local Terraform; GitHub environment secret for Actions |
 
-Void declares and deploys Worker code, bindings, and generated static assets in
-`packages/web/void.config.ts`. This Terraform root does not manage
-Worker scripts.
+The CLI creates a temporary `wrangler.jsonc` for local development, builds, and
+deployments. The app's `packages/web/vite.config.ts` combines the Ox Content
+custom host, Vize's Vue toolchain, and Cloudflare's Vite plugin. This Terraform
+root manages GitHub and domain configuration; it does not manage Worker scripts.
 
 ## Adopt existing settings
 

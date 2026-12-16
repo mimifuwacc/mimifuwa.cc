@@ -10,7 +10,7 @@
     "forceConsistentCasingInFileNames": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": ["vite-plus/client", "@vizejs/vite-plugin"],
+    "types": ["vite-plus/client", "@vizejs/vite-plugin", "node"],
     "paths": {
       "@/*": ["./src/*"],
       "@content-data/*": ["../sample-content/data/*"]
@@ -20,5 +20,5 @@
     "noEmit": true,
     "ignoreDeprecations": "6.0"
   },
-  "include": ["env.ts", "pages", "routes", "src"]
+  "include": ["src", "cloudflare.config.ts"]
 }

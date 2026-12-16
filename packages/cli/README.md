@@ -1,9 +1,9 @@
 # @mimifuwacc/mimifuwa.cc-cli
 
-The CLI ships the complete `mimifuwa.cc` site, its Vite and Void configuration,
-and fictional sample content. A content repository can build, publish, and
-deploy the site by installing this package; it does not need to check out the
-site repository.
+The CLI ships the complete `mimifuwa.cc` site and its Vite configuration,
+including the Ox Content custom host, Vue components, and Cloudflare Worker
+entry point. A content repository can build, publish, and deploy the site by
+installing this package; it does not need to check out the site repository.
 
 ## Install from the repository
 
@@ -62,6 +62,9 @@ Production workflows run `content publish` followed by `web deploy`. They provid
 variables and credentials for the target Worker and R2 bucket. The CLI sets the
 bundled site's working directory and package version automatically.
 
-The application source lives in `packages/web/`. The CLI build copies it into
+`vite.config.ts` is the app's single toolchain entry point. It configures Ox
+Content page generation, Vize's Vue compiler and tooling, and Cloudflare's Vite
+plugin. The CLI supplies the Worker bindings in a temporary Wrangler config for
+each command. The application source lives in `packages/web/`. The CLI build copies it into
 `web/` inside the distributable package and packages `packages/sample-content/`
 as the adjacent fixture.

@@ -49,16 +49,13 @@ content
   .option("--data <directory>", "Content data directory", "data")
   .option("--output <directory>", "Build output directory", "dist")
   .action(async (options: { content: string; data: string; output: string }) => {
-    await runPageCommand(
-      "build",
-      ["--outDir", resolve(options.output), "--emptyOutDir"],
-      bundledSiteRoot,
-      {
-        CONTENT_DIR: resolve(options.content),
-        CONTENT_DATA_DIR: resolve(options.data),
-        DEPLOY_ENV: "local",
-      },
-    );
+    await runPageCommand("build", ["--emptyOutDir"], bundledSiteRoot, {
+      CONTENT_DIR: resolve(options.content),
+      CONTENT_DATA_DIR: resolve(options.data),
+      DEPLOY_ENV: "local",
+      WEB_OUTPUT_DIR: resolve(options.output),
+      CF_DEPLOY_ENABLED: "0",
+    });
   });
 content
   .command("publish")
@@ -139,6 +136,7 @@ async function publishContent(publishOptions: { activate: boolean } = { activate
         highlight: true,
         gfm: true,
         cards: true,
+        resources: { dedupe: true },
         containers: { types: { message: { title: "Info" } } },
         embeds: {
           github: true,
@@ -156,8 +154,9 @@ async function publishContent(publishOptions: { activate: boolean } = { activate
         articleOgImages: false,
         contentAssets: {
           sourceDir: resolve(options.srcDir),
-          outputDir: join(outDir, "assets/content"),
+          outputDir: outDir,
         },
+        resources: { dedupe: true },
         twitter: {
           fetch: true,
           appearance: "full",
@@ -184,7 +183,7 @@ async function publishContent(publishOptions: { activate: boolean } = { activate
   try {
     const payload = await collectPayload(outDir);
     const revision = getRevision();
-    const { bucket, accountId } = await getStorageTarget(appRoot);
+    const { bucket, accountId } = await getStorageTarget();
     const env = {
       ...process.env,
       ...(accountId ? { CLOUDFLARE_ACCOUNT_ID: accountId } : {}),
@@ -336,25 +335,13 @@ async function cacheArticleOgImages(collections: Record<string, ContentEntry[]>)
   }
 }
 
-async function getStorageTarget(appRoot: string) {
-  const configPath = join(appRoot, ".void-wrangler.jsonc");
-  let config: { account_id?: string; r2_buckets?: { binding?: string; bucket_name?: string }[] } =
-    {};
-  try {
-    config = JSON.parse(await readFile(configPath, "utf8")) as typeof config;
-  } catch {
-    if (!process.env.CONTENT_BUCKET) {
-      throw new Error(`Could not read ${configPath}; deploy the site before publishing content`);
-    }
-  }
-  const bucket =
-    process.env.CONTENT_BUCKET ??
-    config.r2_buckets?.find((binding) => binding.binding === "STORAGE")?.bucket_name;
-  if (!bucket) throw new Error(`No STORAGE R2 bucket found in ${configPath}`);
+async function getStorageTarget() {
+  const bucket = process.env.CONTENT_BUCKET;
+  if (!bucket) throw new Error("Set CONTENT_BUCKET to publish content to R2");
   if (!process.env.CLOUDFLARE_API_TOKEN) {
     throw new Error("Set CLOUDFLARE_API_TOKEN to publish content to R2");
   }
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID ?? config.account_id;
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
   if (!accountId) throw new Error("Set CLOUDFLARE_ACCOUNT_ID to publish content to R2");
   return { bucket, accountId };
 }
@@ -483,38 +470,107 @@ async function runPageCommand(
   cwd: string,
   extraEnv: NodeJS.ProcessEnv = {},
 ) {
-  const executable = action === "deploy" ? "void" : "vp";
-  const commandArgs = action === "deploy" ? ["deploy", ...args] : [action, ...args];
+  if (action === "deploy") {
+    const missing = [
+      "CLOUDFLARE_ACCOUNT_ID",
+      "CLOUDFLARE_API_TOKEN",
+      "CLOUDFLARE_WORKER_NAME",
+      "CONTENT_BUCKET",
+    ].filter((name) => !process.env[name] && !extraEnv[name]);
+    if (missing.length) throw new Error(`Set ${missing.join(", ")} before deploying the site`);
+  }
+
   const packageManifest = JSON.parse(await readFile(join(cliRoot, "package.json"), "utf8")) as {
     version?: string;
   };
   const binDirectory = join(cliRoot, "node_modules", ".bin");
-  const env = {
+  const env: NodeJS.ProcessEnv = {
     ...process.env,
     ...extraEnv,
+    CF_DEPLOY_ENABLED: extraEnv.CF_DEPLOY_ENABLED ?? "1",
     APP_VERSION:
       process.env.APP_VERSION ??
       (packageManifest.version ? `v${packageManifest.version.replace(/^v/, "")}` : "dev"),
     PATH: `${binDirectory}${process.platform === "win32" ? ";" : ":"}${process.env.PATH ?? ""}`,
   };
-  await new Promise<void>((resolvePromise, rejectPromise) => {
-    const child = spawn(executable, commandArgs, {
-      cwd,
-      env,
-      stdio: "inherit",
-      shell: process.platform === "win32",
+  if (action === "build") {
+    await runCli("vp", [action, ...args], { ...env, CF_DEPLOY_ENABLED: "0" });
+    return;
+  }
+  if (env.CF_DEPLOY_ENABLED !== "1") {
+    await runCli("vp", [action, ...args]);
+    return;
+  }
+
+  const configPath = join(cwd, "wrangler.jsonc");
+  let previousConfig: string | undefined;
+  try {
+    previousConfig = await readFile(configPath, "utf8");
+  } catch {
+    // The config is generated from the deployment environment below.
+  }
+  const config = {
+    $schema: "node_modules/wrangler/config-schema.json",
+    name: env.CLOUDFLARE_WORKER_NAME ?? "mimifuwa-cc-local",
+    main: "src/worker.ts",
+    compatibility_date: "2026-11-23",
+    assets: {
+      binding: "ASSETS",
+      directory: relative(cwd, resolve(env.WEB_OUTPUT_DIR ?? join(cwd, "dist/client")))
+        .split(sep)
+        .join("/"),
+      run_worker_first: ["/api/*"],
+    },
+    r2_buckets: [
+      {
+        binding: "STORAGE",
+        bucket_name: env.CONTENT_BUCKET ?? "mimifuwa-cc-local-storage",
+      },
+    ],
+  };
+
+  try {
+    await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`);
+    if (action === "deploy") {
+      await runCli("vp", ["build"], { ...env, CF_DEPLOY_ENABLED: "0" });
+      await runCli("wrangler", [
+        "deploy",
+        ...args.filter((arg) => arg !== "--platform" && arg !== "cloudflare"),
+      ]);
+    } else {
+      await runCli("vp", [action, ...args]);
+    }
+  } finally {
+    if (previousConfig === undefined) await rm(configPath, { force: true });
+    else await writeFile(configPath, previousConfig);
+  }
+
+  async function runCli(
+    executable: string,
+    commandArgs: string[],
+    childEnv: NodeJS.ProcessEnv = env,
+  ) {
+    await new Promise<void>((resolvePromise, rejectPromise) => {
+      const child = spawn(executable, commandArgs, {
+        cwd,
+        env: childEnv,
+        stdio: "inherit",
+        shell: process.platform === "win32",
+      });
+      child.once("error", (error) => {
+        rejectPromise(
+          new Error(`Could not run ${executable}; make sure it is available in this project.`, {
+            cause: error,
+          }),
+        );
+      });
+      child.once("exit", (code, signal) => {
+        if (code === 0 || signal === "SIGINT" || signal === "SIGTERM") resolvePromise();
+        else
+          rejectPromise(
+            new Error(`${executable} ${commandArgs.join(" ")} exited with code ${code}`),
+          );
+      });
     });
-    child.once("error", (error) => {
-      rejectPromise(
-        new Error(`Could not run ${executable}; make sure it is available in this project.`, {
-          cause: error,
-        }),
-      );
-    });
-    child.once("exit", (code, signal) => {
-      if (code === 0 || signal === "SIGINT" || signal === "SIGTERM") resolvePromise();
-      else
-        rejectPromise(new Error(`${executable} ${commandArgs.join(" ")} exited with code ${code}`));
-    });
-  });
+  }
 }
