@@ -61,9 +61,9 @@ onBeforeUnmount(() => clearTimeout(copyTimeout));
       <div class="share-links">
         <button
           v-if="canNativeShare"
+          type="button"
           aria-label="記事を共有"
           class="share-button native-share"
-          type="button"
           @click="shareNative"
         >
           <svg
@@ -75,11 +75,12 @@ onBeforeUnmount(() => clearTimeout(copyTimeout));
             stroke-linejoin="round"
             stroke-width="1.8"
             viewBox="0 0 24 24"
-          ><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle
-              cx="18"
-              cy="19"
-              r="3"
-            /><path d="m8.7 10.7 6.6-4.4m-6.6 9 6.6 4.4" /></svg>
+          >
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <path d="m8.7 10.7 6.6-4.4m-6.6 9 6.6 4.4" />
+          </svg>
         </button>
         <a
           class="share-button platform-share"
@@ -88,9 +89,11 @@ onBeforeUnmount(() => clearTimeout(copyTimeout));
           rel="noopener noreferrer"
           target="_blank"
         >
-          <svg aria-hidden="true" class="brand-icon" fill="currentColor" viewBox="0 0 24 24"><path
+          <svg aria-hidden="true" class="brand-icon" fill="currentColor" viewBox="0 0 24 24">
+            <path
               d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.48l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.49 3.23H4.3z"
-            /></svg>
+            />
+          </svg>
         </a>
         <a
           class="share-button platform-share"
@@ -99,10 +102,12 @@ onBeforeUnmount(() => clearTimeout(copyTimeout));
           rel="noopener noreferrer"
           target="_blank"
         >
-          <svg aria-hidden="true" class="brand-icon" fill="currentColor" viewBox="0 0 24 24"><path
+          <svg aria-hidden="true" class="brand-icon" fill="currentColor" viewBox="0 0 24 24">
+            <path
               d="M12 10.8c-1.5-2.8-5.6-8-9.4-10C-1.1-1.1-1 1.4-.6 4.3c.4 2.4 2 5.8 4.3 7.5 2.3 1.6 6.4 2.4 8.3 2.5-1.9.1-6 .9-8.3 2.5-2.3 1.7-3.9 5.1-4.3 7.5-.4 2.9-.5 5.4 3.2 3.5 3.8-2 7.9-7.2 9.4-10 1.5 2.8 5.6 8 9.4 10 3.7 1.9 3.8-.6 3.4-3.5-.4-2.4-2-5.8-4.3-7.5-2.3-1.6-6.4-2.4-8.3-2.5 1.9-.1 6-.9 8.3-2.5 2.3-1.7 3.9-5.1 4.3-7.5.4-2.9.3-5.4-3.4-3.5-3.8 2-7.9 7.2-9.4 10Z"
               transform="translate(0 1) scale(.96)"
-            /></svg>
+            />
+          </svg>
         </a>
         <a
           class="share-button platform-share"
@@ -114,8 +119,8 @@ onBeforeUnmount(() => clearTimeout(copyTimeout));
           <span aria-hidden="true" class="hatena-bookmark-mark">B!</span>
         </a>
         <button
-          class="share-button"
           type="button"
+          class="share-button"
           :aria-label="copyMessage || 'リンクをコピー'"
           :title="copyMessage || 'リンクをコピー'"
           @click="copyLink"
@@ -130,9 +135,10 @@ onBeforeUnmount(() => clearTimeout(copyTimeout));
             stroke-linejoin="round"
             stroke-width="1.8"
             viewBox="0 0 24 24"
-          ><rect height="12" rx="1" width="12" x="8" y="8" /><path
-              d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"
-            /></svg>
+          >
+            <rect height="12" rx="1" width="12" x="8" y="8" />
+            <path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" />
+          </svg>
           <svg
             v-else
             aria-hidden="true"
@@ -143,7 +149,9 @@ onBeforeUnmount(() => clearTimeout(copyTimeout));
             stroke-linejoin="round"
             stroke-width="1.8"
             viewBox="0 0 24 24"
-          ><path d="m5 12 4 4L19 6" /></svg>
+          >
+            <path d="m5 12 4 4L19 6" />
+          </svg>
         </button>
       </div>
       <span aria-live="polite" class="visually-hidden">{{ copyMessage }}</span>

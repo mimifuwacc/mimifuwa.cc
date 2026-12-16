@@ -1,7 +1,40 @@
-import { defineHandler } from "void";
-import { readActiveContentJson } from "@/content-store";
+import {
+  isContentRevision,
+  isPublishedContentAssetPath,
+  readActiveContentFile,
+  readActiveContentJson,
+  readContentRevisionFile,
+} from "@/content-store";
+import type { ContentBucket } from "@/content-store";
 
-const isSafeHttpsUrl = (value: string) => {
+interface Env {
+  STORAGE: ContentBucket;
+  ASSETS: { fetch(request: Request): Promise<Response> };
+}
+
+const notFound = () => new Response("Not Found", { status: 404 });
+
+async function contentAsset(request: Request, env: Env) {
+  const url = new URL(request.url);
+  const path = decodeURIComponent(url.pathname.slice("/api/content/assets/".length));
+  if (!isPublishedContentAssetPath(path)) return notFound();
+  const revision = url.searchParams.get("revision");
+  const versioned = !!revision && isContentRevision(revision);
+  const result = versioned
+    ? await readContentRevisionFile(env.STORAGE, revision, path)
+    : await readActiveContentFile(env.STORAGE, path);
+  if (result.status !== "ready") return notFound();
+  const headers = new Headers();
+  result.object.writeHttpMetadata(headers);
+  headers.set(
+    "cache-control",
+    versioned ? "public, max-age=31536000, immutable" : "public, max-age=300",
+  );
+  headers.set("x-content-type-options", "nosniff");
+  return new Response(result.object.body, { headers });
+}
+
+function isSafeHttpsUrl(value: string) {
   try {
     const url = new URL(value);
     const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
@@ -18,19 +51,23 @@ const isSafeHttpsUrl = (value: string) => {
   } catch {
     return false;
   }
-};
+}
 
-export const GET = defineHandler(async (c) => {
-  const requestUrl = new URL(c.req.url);
+async function ogImage(request: Request, env: Env) {
+  const requestUrl = new URL(request.url);
   const source = requestUrl.searchParams.get("url");
   if (!source || source.length > 2048 || !isSafeHttpsUrl(source)) {
     return new Response(null, { status: 400 });
   }
 
   const normalizedSource = new URL(source).href;
-  const allowedImages = await readActiveContentJson<string[]>("og-image-urls.json");
+  const allowedImages = await readActiveContentJson<string[]>(env.STORAGE, "og-image-urls.json");
   if (allowedImages.status !== "ready" || !allowedImages.value.includes(normalizedSource)) {
     return new Response(null, { status: 404 });
+  }
+
+  if (new URL(normalizedSource).origin === requestUrl.origin) {
+    return Response.redirect(normalizedSource, 302);
   }
 
   const cacheKey = new Request(
@@ -92,12 +129,22 @@ export const GET = defineHandler(async (c) => {
     offset += chunk.byteLength;
   }
 
-  const headers = new Headers({
-    "cache-control": "public, max-age=86400",
-    "content-type": contentType,
-    "x-content-type-options": "nosniff",
+  const response = new Response(body, {
+    headers: {
+      "cache-control": "public, max-age=86400",
+      "content-type": contentType,
+      "x-content-type-options": "nosniff",
+    },
   });
-  const response = new Response(body, { headers });
   if (cache) await cache.put(cacheKey, response.clone());
   return response;
-});
+}
+
+export default {
+  async fetch(request: Request, env: Env) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/content/assets/")) return contentAsset(request, env);
+    if (url.pathname === "/api/og-image") return ogImage(request, env);
+    return env.ASSETS.fetch(request);
+  },
+};

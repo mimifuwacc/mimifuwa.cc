@@ -1,10 +1,11 @@
 # mimifuwa.cc
 
-A personal website built with Vue and deployed to Cloudflare Workers using Void.
-Ox Content converts the blog and Works content to HTML at build time. Whenever
-the `main` branch of `mimifuwa.cc-content` is updated, the production site is
-rebuilt as a static site and redeployed. R2 serves content data and images used
-by the API.
+A personal website built with Vue and deployed to Cloudflare Workers. Ox Content
+owns the content collections and static page generation; Vue supplies the site
+components and custom host. The Vite configuration combines Ox Content, Vize,
+and Cloudflare's Vite plugin. Whenever the `main` branch of
+`mimifuwa.cc-content` is updated, the production pages are rebuilt and deployed
+to a Cloudflare Worker. R2 serves content data and images used by the API.
 
 ## Development
 
@@ -38,7 +39,7 @@ mimifuwacc web build
 - Pushes to `main` are automatically deployed to <https://preview.mimifuwa.cc>.
   Posts and Works use fictional content bundled in the CLI.
 - A `vX.Y.Z` tag publishes the CLI to GitHub Packages with the `latest` tag,
-  deploys the production site as a static site using `main` from
+  deploys the production site using `main` from
   `mimifuwa.cc-content`, and then creates a GitHub Release. Merges to the content
   repository's `main` also redeploy the production site after publishing content
   to R2.
