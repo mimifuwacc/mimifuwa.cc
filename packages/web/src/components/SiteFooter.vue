@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from "@void/vue";
+import SiteLink from "@/components/SiteLink.vue";
 import { IconGithub, IconTwitter } from "@iconify-prerendered/vue-fa-brands";
 
 const year = new Date().getFullYear();
@@ -9,16 +9,16 @@ const year = new Date().getFullYear();
   <footer class="site-footer">
     <div class="container-wide footer-inner">
       <div class="footer-identity">
-        <Link class="footer-brand" href="/">mimifuwa.cc</Link>
+        <SiteLink class="footer-brand" href="/">mimifuwa.cc</SiteLink>
         <p class="copyright">© {{ year }} mimifuwacc</p>
       </div>
       <div class="footer-links">
         <nav aria-label="Footer navigation" class="footer-nav">
-          <Link href="/">Top</Link>
-          <Link href="/posts/">Posts</Link>
-          <Link href="/works/">Works</Link>
-          <Link href="/onrepeat/">On Repeat</Link>
-          <Link href="/links/">Links</Link>
+          <SiteLink href="/">Top</SiteLink>
+          <SiteLink href="/posts/">Posts</SiteLink>
+          <SiteLink href="/works/">Works</SiteLink>
+          <SiteLink href="/onrepeat/">On Repeat</SiteLink>
+          <SiteLink href="/links/">Links</SiteLink>
         </nav>
         <nav aria-label="Social links" class="social-links">
           <a

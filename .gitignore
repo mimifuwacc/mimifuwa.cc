@@ -21,7 +21,6 @@ out
 packages/cli/web/
 packages/cli/sample-content/
 packages/web/public/ox-content/
-**/.void-wrangler.jsonc
 
 # turbo
 .turbo

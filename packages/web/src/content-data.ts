@@ -39,7 +39,13 @@ const sortByDate = (entries: OxContentEntry[]) =>
 export const rewriteContentAssetUrls = (html: string) => {
   const withLocalAssets = html.replace(
     /(["'(])\/assets\/((?:ox-content-[^"')\s]+|content\/[^"')\s]+))/g,
-    "$1/api/content/assets/assets/$2",
+    (_match, prefix: string, path: string) => {
+      const revision = !import.meta.env.DEV ? __CONTENT_REVISION__ : "";
+      const revisionParam = revision
+        ? `${path.includes("?") ? "&" : "?"}revision=${encodeURIComponent(revision)}`
+        : "";
+      return `${prefix}/api/content/assets/assets/${path}${revisionParam}`;
+    },
   );
 
   // The image proxy's allowlist is published with deploy content. During local

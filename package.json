@@ -2,11 +2,11 @@
   "name": "@mimifuwacc/monorepo",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.29.0",
+  "packageManager": "pnpm@12.29.0",
   "devEngines": {
     "runtime": {
       "name": "node",
-      "version": "26.12.1"
+      "version": "26.15.0"
     }
   },
   "scripts": {
