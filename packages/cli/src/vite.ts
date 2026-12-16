@@ -1,6 +1,12 @@
-import { copyFile, mkdir, readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
-import { oxContent, transformAllPlugins } from "@ox-content/vite-plugin";
+import { tmpdir } from "node:os";
+import {
+  oxContent,
+  resolveResourcesOptions,
+  transformAllPlugins,
+  writeResourceFiles,
+} from "@ox-content/vite-plugin";
 import type { Plugin, PluginOption, ViteDevServer } from "vite";
 import { defineMimifuwaccContentConfig, mimifuwaccContentOptions } from "./config.js";
 import { createArticleOgHtml, screenshotArticleOgHtml } from "./og-image.js";
@@ -8,10 +14,12 @@ import { createArticleOgHtml, screenshotArticleOgHtml } from "./og-image.js";
 type OxContentOptions = NonNullable<Parameters<typeof oxContent>[0]>;
 type TransformOptions = NonNullable<Parameters<typeof transformAllPlugins>[1]>;
 type TweetOptions = NonNullable<TransformOptions["twitter"]>;
+type ResourceOptions = NonNullable<OxContentOptions["resources"]>;
 
 const defaultTweetOptions = { fetch: true, appearance: "full" } satisfies TweetOptions;
+const defaultResourceOptions = { dedupe: true } satisfies ResourceOptions;
 const contentImageExtensions = /\.(?:avif|bmp|gif|ico|jpe?g|png|svg|webp)$/i;
-const contentDocumentExtensions = /\.(?:md|mdx)$/i;
+const contentDocumentExtensions = /\.(?:md|mdx|markdown)$/i;
 
 export interface MimifuwaccContentOptions {
   /** Public URL of the site that serves the published content. */
@@ -83,6 +91,7 @@ export function mimifuwaccContentEmbeds(
     articleOgImages?: boolean;
     articleOgImageCredentials?: { accountId?: string; apiToken?: string };
     contentAssets?: { sourceDir: string; outputDir?: string };
+    resources?: ResourceOptions;
   } = {},
 ): Plugin {
   const twitter = options.twitter ?? defaultTweetOptions;
@@ -91,12 +100,24 @@ export function mimifuwaccContentEmbeds(
   const generatedImages = new Map<string, Buffer>();
   const articleOgData = (sharedArticleOgData.__mimifuwaContentArticleOgData ??= new Map());
   let isDevServer = false;
+  let resourceOutputDir: string | undefined;
+  let resourceCacheDir: string | undefined;
   return {
     name: "mimifuwacc-content-embeds",
+    configResolved(config) {
+      if (!contentAssets) return;
+      isDevServer = config.command === "serve";
+      const sourceDir = resolve(contentAssets.sourceDir);
+      resourceOutputDir = contentAssets.outputDir
+        ? resolve(contentAssets.outputDir)
+        : isDevServer
+          ? join(dirname(sourceDir), ".cache/ox-content/resources/generated")
+          : resolve(config.root, config.build.outDir);
+      resourceCacheDir = join(dirname(sourceDir), ".cache/ox-content/resources/cache");
+    },
     configureServer(server: ViteDevServer) {
-      isDevServer = server.config.command === "serve";
-      if (contentAssets && isDevServer && !contentAssets.outputDir) {
-        server.middlewares.use(createLocalContentAssetMiddleware(contentAssets.sourceDir));
+      if (contentAssets && isDevServer && resourceOutputDir) {
+        server.middlewares.use(createLocalContentAssetMiddleware(resourceOutputDir));
         const contentRoot = resolve(contentAssets.sourceDir);
         server.watcher.add(contentRoot);
         let reloadTimer: ReturnType<typeof setTimeout> | undefined;
@@ -113,10 +134,8 @@ export function mimifuwaccContentEmbeds(
           }
 
           if (contentDocumentExtensions.test(file)) {
-            // Ox Content invalidates the default Vite module graph, but the
-            // site's SSR renderer runs in the void_worker environment. Make
-            // its cached collection module reload from Ox Content's refreshed
-            // source as well.
+            // Ox Content invalidates its Vite module graph; invalidate the
+            // Worker environment's cached collection module as well.
             for (const environment of Object.values(server.environments)) {
               const module = environment.moduleGraph.getModuleById(
                 "\0virtual:ox-content/collections",
@@ -130,9 +149,8 @@ export function mimifuwaccContentEmbeds(
 
           if (!contentImageExtensions.test(file)) return;
 
-          // Article images are served from the content checkout rather than
-          // imported as Vite modules, so Vite cannot invalidate them itself.
-          // Reload once after an editor's atomic save finishes.
+          // Resource output is generated from collection HTML, outside Vite's
+          // module graph. Rebuild it after an editor's atomic save finishes.
           if (reloadTimer) clearTimeout(reloadTimer);
           reloadTimer = setTimeout(() => server.ws.send({ type: "full-reload" }), 50);
         });
@@ -172,21 +190,52 @@ export function mimifuwaccContentEmbeds(
         articleOgData.clear();
         generatedImages.clear();
       }
+      const entries = Object.values(collections).flat();
       await Promise.all(
-        Object.entries(collections).flatMap(([section, entries]) =>
-          entries.map(async (entry) => {
-            if (entry.html) {
-              const html = renderLinkedUrlCards(entry.html);
-              entry.html = await transformAllPlugins(html, { openGraph: true, twitter });
-              if (contentAssets) {
-                entry.html = await rewriteLocalContentImages(
-                  entry.html,
-                  entry.path,
-                  contentAssets,
-                  isDevServer && !contentAssets.outputDir,
-                );
-              }
+        entries.map(async (entry) => {
+          if (!entry.html) return;
+          const html = renderLinkedUrlCards(entry.html);
+          entry.html = await transformAllPlugins(html, { openGraph: true, twitter });
+        }),
+      );
+
+      if (contentAssets && resourceOutputDir) {
+        const entriesWithHtml = entries.filter(
+          (entry): entry is typeof entry & { html: string } => typeof entry.html === "string",
+        );
+        if (entriesWithHtml.length) {
+          const aliasesDir = await mkdtemp(join(tmpdir(), "mimifuwacc-content-pages-"));
+          try {
+            const pages = await Promise.all(
+              entriesWithHtml.map(async (entry, index) => ({
+                html: entry.html,
+                inputPath: await findContentDocument(contentAssets.sourceDir, entry.path),
+                outputPath: join(aliasesDir, `${index}.html`),
+              })),
+            );
+            const result = await writeResourceFiles({
+              pages,
+              srcDir: resolve(contentAssets.sourceDir),
+              outDir: resourceOutputDir,
+              base: isDevServer ? localContentAssetsPath : "/",
+              options: resolveResourcesOptions(options.resources ?? defaultResourceOptions),
+              cacheDir: resourceCacheDir,
+            });
+            if (result.errors.length) {
+              throw new Error(`Could not resolve content resources:\n${result.errors.join("\n")}`);
             }
+            result.pages.forEach((page, index) => {
+              entriesWithHtml[index]!.html = page.html;
+            });
+          } finally {
+            await rm(aliasesDir, { recursive: true, force: true });
+          }
+        }
+      }
+
+      await Promise.all(
+        Object.entries(collections).flatMap(([section, sectionEntries]) =>
+          sectionEntries.map(async (entry) => {
             if (articleOgImages && (section === "posts" || section === "works")) {
               const contentPath = entry.path.replace(/^\/+|\/+$/g, "");
               if (contentPath.startsWith(`${section}/`)) {
@@ -249,10 +298,9 @@ export function mimifuwaccContentEmbeds(
 }
 
 const localContentAssetsPath = "/__mimifuwacc/content-assets/";
-const publishedContentAssetsPath = "/assets/content/";
 
-export function createLocalContentAssetMiddleware(sourceDir: string) {
-  const contentRoot = resolve(sourceDir);
+export function createLocalContentAssetMiddleware(outputDir: string) {
+  const assetsRoot = resolve(outputDir);
   return (
     request: { url?: string },
     response: {
@@ -274,8 +322,8 @@ export function createLocalContentAssetMiddleware(sourceDir: string) {
       return;
     }
 
-    const file = resolve(contentRoot, relativePath);
-    const fromRoot = relative(contentRoot, file);
+    const file = resolve(assetsRoot, relativePath);
+    const fromRoot = relative(assetsRoot, file);
     if (!fromRoot || fromRoot.startsWith(`..${sep}`) || fromRoot === "..") {
       response.statusCode = 404;
       response.end();
@@ -296,14 +344,8 @@ export function createLocalContentAssetMiddleware(sourceDir: string) {
   };
 }
 
-async function rewriteLocalContentImages(
-  html: string,
-  entryPath: string,
-  options: NonNullable<Parameters<typeof mimifuwaccContentEmbeds>[0]>["contentAssets"],
-  useLocalAssetRoute: boolean,
-) {
-  if (!options) return html;
-  const contentRoot = resolve(options.sourceDir);
+async function findContentDocument(sourceDir: string, entryPath: string) {
+  const contentRoot = resolve(sourceDir);
   const documentBase = resolve(contentRoot, entryPath.replace(/^\/+|\/+$/g, ""));
   const documentRelativePath = relative(contentRoot, documentBase);
   if (
@@ -313,67 +355,17 @@ async function rewriteLocalContentImages(
   ) {
     throw new Error(`Article path ${JSON.stringify(entryPath)} escapes the content directory`);
   }
-  const documentFile = await findContentDocument(documentBase);
-  const imageTags = [...html.matchAll(/<img\b[^>]*>/gi)];
-  let result = html;
-
-  for (const match of imageTags.reverse()) {
-    const tag = match[0];
-    const src = tag.match(/\bsrc=(['"])(.*?)\1/i);
-    if (!src) continue;
-    const originalUrl = src[2].replace(/&amp;/g, "&");
-    if (!originalUrl.startsWith("./") && !originalUrl.startsWith("../")) continue;
-
-    const suffixIndex = originalUrl.search(/[?#]/);
-    const pathname = suffixIndex < 0 ? originalUrl : originalUrl.slice(0, suffixIndex);
-    const suffix = suffixIndex < 0 ? "" : originalUrl.slice(suffixIndex);
-    let decodedPath: string;
-    try {
-      decodedPath = decodeURIComponent(pathname);
-    } catch {
-      throw new Error(`Invalid local image URL ${JSON.stringify(originalUrl)} in ${entryPath}`);
-    }
-    const imageFile = resolve(dirname(documentFile), decodedPath);
-    const relativeFile = relative(contentRoot, imageFile);
-    if (!relativeFile || relativeFile.startsWith(`..${sep}`) || relativeFile === "..") {
-      throw new Error(`Local image ${JSON.stringify(originalUrl)} escapes the content directory`);
-    }
-    const assetPath = relativeFile.split(sep).join("/");
-    const publicPath = useLocalAssetRoute ? localContentAssetsPath : publishedContentAssetsPath;
-    const publicUrl = `${publicPath}${assetPath
-      .split("/")
-      .map(encodeURIComponent)
-      .join("/")}${suffix}`;
-
-    if (options.outputDir) {
-      const outputFile = join(options.outputDir, ...assetPath.split("/"));
-      await mkdir(dirname(outputFile), { recursive: true });
-      await copyFile(imageFile, outputFile);
-    }
-
-    const quote = src[1];
-    const rewrittenTag = tag.replace(
-      src[0],
-      `src=${quote}${publicUrl.replace(/&/g, "&amp;")}${quote}`,
-    );
-    const start = match.index ?? 0;
-    result = `${result.slice(0, start)}${rewrittenTag}${result.slice(start + tag.length)}`;
-  }
-
-  return result;
-}
-
-async function findContentDocument(basePath: string) {
   for (const extension of [".md", ".mdx", ".markdown"]) {
-    const file = `${basePath}${extension}`;
-    try {
-      await readFile(file);
-      return file;
-    } catch {
-      // Try the next supported article extension.
+    for (const file of [`${documentBase}${extension}`, join(documentBase, `index${extension}`)]) {
+      try {
+        await readFile(file);
+        return file;
+      } catch {
+        // Try the next supported document path.
+      }
     }
   }
-  throw new Error(`Could not find the Markdown source for ${basePath}`);
+  throw new Error(`Could not find the Markdown source for ${entryPath}`);
 }
 
 export function contentTypeForPath(filePath: string) {
@@ -422,6 +414,7 @@ export function mimifuwaccContent(options: MimifuwaccContentOptions): PluginOpti
       search: false,
       docs: false,
       ogViewer: false,
+      resources: defaultResourceOptions,
       highlight: true,
       gfm: true,
       cards: true,
@@ -456,6 +449,7 @@ export function mimifuwaccContent(options: MimifuwaccContentOptions): PluginOpti
         apiToken: process.env.CLOUDFLARE_API_TOKEN,
       },
       contentAssets: { sourceDir: resolve(options.srcDir) },
+      resources: defaultResourceOptions,
     }),
     plugin,
   ];

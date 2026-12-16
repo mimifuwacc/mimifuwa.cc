@@ -5,3 +5,5 @@
 The source for production articles and work entries lives in `mimifuwa.cc-content`. Fictional article and site-data fixtures for local development and preview deployments are bundled at `packages/sample-content`.
 
 The `mimifuwacc` CLI in `packages/cli` provides `content` and `web` command groups. `mimifuwacc content dev|build|publish` previews, builds, and publishes articles. `mimifuwacc web dev|build|deploy` develops, builds, and deploys the bundled website. See [the CLI guide](../../packages/cli/README.md).
+
+The proposed Ox Content-first content and asset pipeline, with the site theme remaining custom, is described in [the design RFC](./05-ox-content-first-pipeline.md).
