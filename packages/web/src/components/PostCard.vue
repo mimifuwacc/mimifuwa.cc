@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { sanitizeUrl } from "@braintree/sanitize-url";
 import { ArrowRight } from "@lucide/vue";
-import { Link } from "@void/vue";
+import SiteLink from "@/components/SiteLink.vue";
 import InlineTagList from "@/components/InlineTagList.vue";
 import type { PostSummary } from "@/types/post";
 
@@ -19,7 +19,7 @@ const formatDate = (date?: string) => {
 </script>
 
 <template>
-  <Link class="post-card square-card" :href="sanitizeUrl(post.url)">
+  <SiteLink class="post-card square-card" :href="sanitizeUrl(post.url)">
     <div class="post-card-body">
       <div class="post-card-meta">
         <time v-if="post.date" :datetime="post.date">{{ formatDate(post.date) }}</time>
@@ -31,7 +31,7 @@ const formatDate = (date?: string) => {
       </p>
       <InlineTagList v-if="post.tags?.length" :items="post.tags.slice(0, 3)" variant="outlined" />
     </div>
-  </Link>
+  </SiteLink>
 </template>
 
 <style scoped>

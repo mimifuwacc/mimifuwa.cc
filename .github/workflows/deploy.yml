@@ -53,7 +53,7 @@ jobs:
           path: content
 
       - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1.22.0
+        uses: voidzero-dev/setup-vp@v1.22.1
         with:
           working-directory: content
           cache: true
@@ -66,7 +66,7 @@ jobs:
         run: vp install --frozen-lockfile
 
       - name: Restore article OG image cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/og-image-cache
           key: ${{ runner.os }}-og-images-${{ github.sha }}

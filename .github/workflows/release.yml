@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1.22.0
+        uses: voidzero-dev/setup-vp@v1.22.1
         with:
           cache: true
           run-install: true
@@ -120,7 +120,7 @@ jobs:
 
       - name: Setup Node.js
         if: steps.release-check.outputs.skip != 'true'
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version-file: content/.node-version
 
@@ -128,7 +128,7 @@ jobs:
         if: steps.release-check.outputs.skip != 'true'
         uses: pnpm/action-setup@v6
         with:
-          version: 11.29.0
+          version: 12.29.0
 
       - name: Update CLI dependency lockfile
         if: steps.release-check.outputs.skip != 'true'

@@ -31,7 +31,7 @@ jobs:
           fetch-depth: 0
 
       - name: Setup Vite+
-        uses: voidzero-dev/setup-vp@v1.22.0
+        uses: voidzero-dev/setup-vp@v1.22.1
         with:
           cache: true
           run-install: true
@@ -46,8 +46,6 @@ jobs:
       - name: Set app version
         run: echo "APP_VERSION=$(git describe --tags --abbrev=0)" >> "$GITHUB_ENV"
 
-      # The first Worker deployment provisions its R2 binding and writes
-      # packages/web/.void-wrangler.jsonc, which the content publisher reads.
       - name: Deploy site
         run: vp exec -- mimifuwacc web deploy --platform cloudflare
 
