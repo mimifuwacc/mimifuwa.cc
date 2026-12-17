@@ -70,7 +70,7 @@ async function getAccessToken(env: SpotifyEnv) {
 }
 
 async function getPlaylistTracks(playlistId: string, token: string) {
-  const firstPageUrl = `${spotifyApiOrigin}/v1/playlists/${encodeURIComponent(playlistId)}/items?limit=100`;
+  const firstPageUrl = `${spotifyApiOrigin}/v1/playlists/${encodeURIComponent(playlistId)}/items?limit=50`;
   const tracks: Track[] = [];
   for await (const pageTracks of fetchPlaylistPages(firstPageUrl, token)) {
     tracks.push(...pageTracks);
