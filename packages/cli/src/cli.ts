@@ -1,7 +1,18 @@
 #!/usr/bin/env node
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { chmod, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  cp,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { execFileSync, spawn } from "node:child_process";
 import { Command } from "commander";
 import { createRequire } from "node:module";
@@ -472,6 +483,30 @@ async function runPageCommand(
       "CONTENT_BUCKET",
     ].filter((name) => !process.env[name] && !extraEnv[name]);
     if (missing.length) throw new Error(`Set ${missing.join(", ")} before deploying the site`);
+
+    const hasSpotifyCredentials =
+      !!(extraEnv.SPOTIFY_CLIENT_ID ?? process.env.SPOTIFY_CLIENT_ID) &&
+      !!(extraEnv.SPOTIFY_CLIENT_SECRET ?? process.env.SPOTIFY_CLIENT_SECRET);
+    const clientId = extraEnv.SPOTIFY_CLIENT_ID ?? process.env.SPOTIFY_CLIENT_ID;
+    const clientSecret = extraEnv.SPOTIFY_CLIENT_SECRET ?? process.env.SPOTIFY_CLIENT_SECRET;
+    if ((clientId || clientSecret) && !hasSpotifyCredentials) {
+      throw new Error("Set both SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET to configure Spotify");
+    }
+
+    const packageManifest = JSON.parse(await readFile(join(cliRoot, "package.json"), "utf8")) as {
+      version?: string;
+    };
+    const binDirectory = join(cliRoot, "node_modules", ".bin");
+    await deployWithCf(args, cwd, {
+      ...process.env,
+      ...extraEnv,
+      APP_VERSION:
+        extraEnv.APP_VERSION ??
+        process.env.APP_VERSION ??
+        (packageManifest.version ? `v${packageManifest.version.replace(/^v/, "")}` : "dev"),
+      PATH: `${binDirectory}${process.platform === "win32" ? ";" : ":"}${process.env.PATH ?? ""}`,
+    });
+    return;
   }
 
   const packageManifest = JSON.parse(await readFile(join(cliRoot, "package.json"), "utf8")) as {
@@ -550,16 +585,7 @@ async function runPageCommand(
       );
       await chmod(devVarsPath, 0o600);
     }
-    if (action === "deploy") {
-      await runCli("vp", ["build"], { ...env, CF_DEPLOY_ENABLED: "0" });
-      await runCli("wrangler", [
-        "deploy",
-        ...args.filter((arg) => arg !== "--platform" && arg !== "cloudflare"),
-      ]);
-      await setSpotifySecrets(env);
-    } else {
-      await runCli("vp", [action, ...args]);
-    }
+    await runCli("vp", [action, ...args]);
   } finally {
     if (previousConfig === undefined) await rm(configPath, { force: true });
     else await writeFile(configPath, previousConfig);
@@ -599,33 +625,82 @@ async function runPageCommand(
       });
     });
   }
+}
 
-  async function setSpotifySecrets(secretEnv: NodeJS.ProcessEnv) {
-    const clientId = secretEnv.SPOTIFY_CLIENT_ID;
-    const clientSecret = secretEnv.SPOTIFY_CLIENT_SECRET;
-    if (!clientId && !clientSecret) return;
-    if (!clientId || !clientSecret) {
-      throw new Error("Set both SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET to configure Spotify");
+async function deployWithCf(args: string[], sourceRoot: string, env: NodeJS.ProcessEnv) {
+  const stageRoot = await mkdtemp(join(tmpdir(), "mimifuwacc-web-deploy-"));
+  const stageWebRoot = join(stageRoot, "web");
+  const secretsPath = join(stageRoot, "secrets.json");
+  const filteredArgs = args.filter((arg) => arg !== "--platform" && arg !== "cloudflare");
+  const spotifyClientId = env.SPOTIFY_CLIENT_ID;
+  const spotifyClientSecret = env.SPOTIFY_CLIENT_SECRET;
+
+  try {
+    await cp(sourceRoot, stageWebRoot, {
+      recursive: true,
+      filter: (path) => {
+        const relativePath = relative(sourceRoot, path);
+        return (
+          !relativePath
+            .split(sep)
+            .some((part) =>
+              [
+                ".git",
+                ".cloudflare",
+                ".wrangler",
+                ".vite",
+                ".cache",
+                "dist",
+                "node_modules",
+              ].includes(part),
+            ) &&
+          !relativePath.startsWith(".env") &&
+          !relativePath.startsWith(".dev.vars") &&
+          !relativePath.startsWith("wrangler.")
+        );
+      },
+    });
+    await symlink(join(cliRoot, "node_modules"), join(stageRoot, "node_modules"), "dir");
+    await symlink(join(cliRoot, "dist"), join(stageRoot, "dist"), "dir");
+    await mkdir(join(stageRoot, "cli"));
+    await symlink(join(cliRoot, "dist"), join(stageRoot, "cli", "dist"), "dir");
+    await symlink(join(cliRoot, "sample-content"), join(stageRoot, "sample-content"), "dir");
+
+    const deployArgs = ["deploy", ...filteredArgs];
+    if (spotifyClientId && spotifyClientSecret) {
+      await writeFile(
+        secretsPath,
+        JSON.stringify({
+          SPOTIFY_CLIENT_ID: spotifyClientId,
+          SPOTIFY_CLIENT_SECRET: spotifyClientSecret,
+        }),
+        { mode: 0o600 },
+      );
+      await chmod(secretsPath, 0o600);
+      deployArgs.push("--secrets-file", secretsPath);
     }
-    for (const [name, value] of [
-      ["SPOTIFY_CLIENT_ID", clientId],
-      ["SPOTIFY_CLIENT_SECRET", clientSecret],
-    ]) {
-      await new Promise<void>((resolvePromise, rejectPromise) => {
-        const child = spawn("wrangler", ["secret", "put", name], {
-          cwd,
-          env: secretEnv,
-          stdio: ["pipe", "inherit", "inherit"],
-          shell: process.platform === "win32",
-        });
-        child.once("error", rejectPromise);
-        child.once("exit", (code) => {
-          if (code === 0) resolvePromise();
-          else rejectPromise(new Error(`Could not set Worker secret ${name}`));
-        });
-        child.stdin.end(value);
+
+    await new Promise<void>((resolvePromise, rejectPromise) => {
+      const child = spawn(join(cliRoot, "node_modules", ".bin", "cf"), deployArgs, {
+        cwd: stageWebRoot,
+        env: { ...env, CF_DEPLOY_ENABLED: "1" },
+        stdio: "inherit",
+        shell: process.platform === "win32",
       });
-    }
+      child.once("error", (error) => {
+        rejectPromise(
+          new Error("Could not run cf deploy; make sure cf is available in this project.", {
+            cause: error,
+          }),
+        );
+      });
+      child.once("exit", (code, signal) => {
+        if (code === 0 || signal === "SIGINT" || signal === "SIGTERM") resolvePromise();
+        else rejectPromise(new Error(`cf ${deployArgs.join(" ")} exited with code ${code}`));
+      });
+    });
+  } finally {
+    await rm(stageRoot, { recursive: true, force: true });
   }
 }
 

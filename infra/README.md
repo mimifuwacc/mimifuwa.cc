@@ -16,10 +16,11 @@ repository so each repository owns its own deployment settings.
 | Cloudflare API token                             | 1Password for local Terraform; GitHub environment secret for Actions |
 | Spotify client credentials                       | GitHub environment secrets; never Terraform state                    |
 
-The CLI creates a temporary `wrangler.jsonc` for local development, builds, and
-deployments. The app's `packages/web/vite.config.ts` combines the Ox Content
-custom host, Vize's Vue toolchain, and Cloudflare's Vite plugin. This Terraform
-root manages GitHub and domain configuration; it does not manage Worker scripts.
+The CLI creates a temporary `wrangler.jsonc` for local development. Deployments
+use `cf deploy` and the app's `cloudflare.config.ts`. The app's
+`packages/web/vite.config.ts` combines the Ox Content custom host, Vize's Vue
+toolchain, and Cloudflare's Vite plugin. This Terraform root manages GitHub and
+domain configuration; it does not manage Worker scripts.
 
 ## Adopt existing settings
 
