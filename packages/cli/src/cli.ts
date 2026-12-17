@@ -354,18 +354,17 @@ function uploadObject(
   file: PayloadFile,
 ) {
   execFileSync(
-    process.env.CF_BIN ?? join(cliRoot, "node_modules", ".bin", "cf"),
+    process.env.WRANGLER_BIN ?? join(cliRoot, "node_modules", ".bin", "wrangler"),
     [
       "r2",
-      "objects",
+      "object",
       "put",
-      key,
-      "--bucket-name",
-      bucket,
+      `${bucket}/${key}`,
       "--file",
       file.file,
       "--content-type",
       file.contentType,
+      "--remote",
     ],
     { cwd, env, stdio: "inherit" },
   );
