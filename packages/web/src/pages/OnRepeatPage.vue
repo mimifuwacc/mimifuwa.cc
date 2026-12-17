@@ -19,7 +19,9 @@ function isTrack(value: unknown): value is Track {
     return false;
   }
   try {
-    return new URL(track.url).protocol === "https:" && new URL(track.artworkUrl).protocol === "https:";
+    return (
+      new URL(track.url).protocol === "https:" && new URL(track.artworkUrl).protocol === "https:"
+    );
   } catch {
     return false;
   }
