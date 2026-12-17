@@ -10,8 +10,10 @@ repository so each repository owns its own deployment settings.
 | Preview URL (`SITE_URL`)                        | Terraform variable                                                   |
 | Cloudflare account ID (`CLOUDFLARE_ACCOUNT_ID`) | Terraform-managed GitHub environment variable                        |
 | Worker name (`CLOUDFLARE_WORKER_NAME`)          | GitHub Actions variable and Terraform input                          |
+| Spotify playlist (`SPOTIFY_PLAYLIST_ID`)        | Terraform-managed repository variable in `mimifuwa.cc-content`       |
 | Cloudflare zone ID                              | Terraform variable                                                   |
 | Cloudflare API token                            | 1Password for local Terraform; GitHub environment secret for Actions |
+| Spotify client credentials                      | GitHub environment secrets; never Terraform state                    |
 
 The CLI creates a temporary `wrangler.jsonc` for local development, builds, and
 deployments. The app's `packages/web/vite.config.ts` combines the Ox Content
@@ -147,6 +149,25 @@ commands, `op run` reads it from 1Password; for GitHub Actions, add the
 repository secret with `gh secret set` as shown above. The content repository
 also needs its own repository-level `CLOUDFLARE_API_TOKEN` secret for its
 deployment workflows.
+
+The reusable deploy workflows run in the caller's repository context, so set
+`SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` as GitHub Actions environment
+secrets in both the `preview` and `production` environments in
+`mimifuwa.cc-content`. Keep both credentials out of Terraform variables and
+state. Configure them with GitHub CLI's secure prompt:
+
+```sh
+gh secret set SPOTIFY_CLIENT_ID --env preview --repo mimifuwacc/mimifuwa.cc-content
+gh secret set SPOTIFY_CLIENT_SECRET --env preview --repo mimifuwacc/mimifuwa.cc-content
+gh secret set SPOTIFY_CLIENT_ID --env production --repo mimifuwacc/mimifuwa.cc-content
+gh secret set SPOTIFY_CLIENT_SECRET --env production --repo mimifuwacc/mimifuwa.cc-content
+```
+
+Terraform sets `SPOTIFY_PLAYLIST_ID` as a repository variable in
+`mimifuwa.cc-content`, so both reusable deployment workflows can read it. The
+shared `github-environment` module also sets it at the production environment
+scope after the content repository upgrades to the release containing the module
+change. Override the default with `spotify_playlist_id` in Terraform.
 
 ## Shared production environment module
 

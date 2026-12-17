@@ -1,3 +1,4 @@
 .cache/
 .vite/
 dist/
+wrangler.jsonc

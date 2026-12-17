@@ -1,14 +1,51 @@
 <script setup lang="ts">
+import { onMounted, ref } from "vue";
 import { sanitizeUrl } from "@braintree/sanitize-url";
 import SiteSection from "@/components/SiteSection.vue";
 import type { Track } from "@/types/site-content";
 
-defineProps<{ tracks: Track[] }>();
+const tracks = ref<Track[]>([]);
+const loading = ref(true);
+
+function isTrack(value: unknown): value is Track {
+  if (!value || typeof value !== "object") return false;
+  const track = value as Partial<Track>;
+  if (
+    typeof track.title !== "string" ||
+    typeof track.artist !== "string" ||
+    typeof track.url !== "string" ||
+    typeof track.artworkUrl !== "string"
+  ) {
+    return false;
+  }
+  try {
+    return new URL(track.url).protocol === "https:" && new URL(track.artworkUrl).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+onMounted(async () => {
+  try {
+    const response = await fetch("/api/spotify/on-repeat");
+    if (!response.ok) return;
+    const currentTracks: unknown = await response.json();
+    if (Array.isArray(currentTracks) && currentTracks.length && currentTracks.every(isTrack)) {
+      tracks.value = currentTracks;
+    }
+  } catch {
+    // The page shows its error state after loading finishes.
+  } finally {
+    loading.value = false;
+  }
+});
 </script>
 
 <template>
-  <SiteSection id="on-repeat-page" heading-level="h1" title="On Repeat">
-    <div class="track-grid">
+  <SiteSection id="on-repeat-page" heading-level="h1" title="On Repeat" :aria-busy="loading">
+    <p v-if="loading" class="visually-hidden" role="status">曲を読み込んでいます</p>
+    <p v-else-if="!tracks.length" class="load-error">曲を読み込めませんでした。</p>
+    <div v-else class="track-grid">
       <a
         v-for="track in tracks"
         :key="track.url"
@@ -19,7 +56,7 @@ defineProps<{ tracks: Track[] }>();
       >
         <img
           class="track-artwork"
-          :src="track.artworkUrl"
+          :src="sanitizeUrl(track.artworkUrl)"
           :alt="`${track.title} — ${track.artist} のジャケット`"
         />
         <span class="track-copy">
@@ -32,6 +69,22 @@ defineProps<{ tracks: Track[] }>();
 </template>
 
 <style scoped>
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.load-error {
+  color: var(--muted-foreground);
+}
+
 .track-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

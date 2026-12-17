@@ -15,6 +15,12 @@ on:
       cloudflare_api_token:
         description: Cloudflare API token used to deploy the Worker
         required: true
+      spotify_client_id:
+        description: Spotify application client ID
+        required: false
+      spotify_client_secret:
+        description: Spotify application client secret
+        required: false
 
 permissions:
   contents: read
@@ -34,6 +40,9 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_WORKER_NAME: ${{ vars.CLOUDFLARE_WORKER_NAME }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.cloudflare_api_token }}
+      SPOTIFY_CLIENT_ID: ${{ secrets.spotify_client_id }}
+      SPOTIFY_CLIENT_SECRET: ${{ secrets.spotify_client_secret }}
+      SPOTIFY_PLAYLIST_ID: ${{ vars.SPOTIFY_PLAYLIST_ID }}
       CONTENT_REVISION: ${{ inputs.content_ref }}
       SITE_URL: ${{ vars.SITE_URL }}
     steps:

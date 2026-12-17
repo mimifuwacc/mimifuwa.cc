@@ -4,7 +4,7 @@ resource "github_repository_environment" "this" {
 }
 
 resource "github_actions_environment_variable" "this" {
-  for_each = var.variables
+  for_each = merge(var.variables, { SPOTIFY_PLAYLIST_ID = var.spotify_playlist_id })
 
   repository    = var.repository
   environment   = github_repository_environment.this.environment

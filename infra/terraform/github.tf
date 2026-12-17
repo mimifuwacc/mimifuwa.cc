@@ -32,6 +32,12 @@ variable "preview_content_bucket" {
   default     = "mimifuwa-cc-preview-storage"
 }
 
+variable "spotify_playlist_id" {
+  description = "Spotify playlist ID used by the On Repeat Worker endpoint."
+  type        = string
+  default     = "07cQ6HJacPocpTInt52Taj"
+}
+
 resource "github_repository_environment" "preview" {
   repository  = "mimifuwa.cc"
   environment = "preview"
@@ -77,6 +83,12 @@ resource "github_actions_variable" "content_bucket" {
   value         = var.preview_content_bucket
 }
 
+resource "github_actions_variable" "spotify_playlist_id" {
+  repository    = "mimifuwa.cc-content"
+  variable_name = "SPOTIFY_PLAYLIST_ID"
+  value         = var.spotify_playlist_id
+}
+
 
 import {
   to = github_actions_variable.site_url
@@ -96,6 +108,11 @@ import {
 import {
   to = github_actions_variable.cloudflare_worker_name
   id = "mimifuwa.cc:CLOUDFLARE_WORKER_NAME"
+}
+
+import {
+  to = github_actions_variable.spotify_playlist_id
+  id = "mimifuwa.cc-content:SPOTIFY_PLAYLIST_ID"
 }
 
 resource "cloudflare_workers_custom_domain" "preview" {
