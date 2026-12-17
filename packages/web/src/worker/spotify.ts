@@ -49,7 +49,11 @@ export async function spotifyTracks(request: Request, env: SpotifyEnv) {
       },
     });
     return response;
-  } catch {
+  } catch (error) {
+    console.error(
+      "Spotify integration request failed:",
+      error instanceof Error ? error.message : "unknown error",
+    );
     return new Response("Could not fetch the Spotify playlist", { status: 502 });
   }
 }
@@ -63,7 +67,7 @@ async function getAccessToken(env: SpotifyEnv) {
     },
     body: "grant_type=client_credentials",
   });
-  if (!response.ok) throw new Error("Spotify authentication failed");
+  if (!response.ok) throw new Error(`Spotify authentication failed: HTTP ${response.status}`);
   const body = (await response.json()) as { access_token?: string };
   if (!body.access_token) throw new Error("Spotify token response has no access token");
   return body.access_token;
@@ -88,7 +92,7 @@ async function* fetchPlaylistPages(nextUrl: string | null, token: string): Async
     headers: { Authorization: `Bearer ${token}` },
     redirect: "error",
   });
-  if (!response.ok) throw new Error("Spotify playlist request failed");
+  if (!response.ok) throw new Error(`Spotify playlist request failed: HTTP ${response.status}`);
   const page = (await response.json()) as PlaylistPage;
   const pageTracks = (page.items ?? [])
     .map((entry) => toTrack(entry.item ?? entry.track))
