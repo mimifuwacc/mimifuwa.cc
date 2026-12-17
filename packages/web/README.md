@@ -47,8 +47,11 @@ removes its temporary secrets file when the server exits. If another Vite proces
 already holds the project lock, add `-- --port 5174 --bypass-lock` to the command.
 
 For GitHub deployments, configure `SPOTIFY_CLIENT_ID` and
-`SPOTIFY_CLIENT_SECRET` as secrets in the `production` and `preview` environments
-of `mimifuwa.cc-content`.
-Set the `SPOTIFY_PLAYLIST_ID` Actions variable to use a different playlist.
+`SPOTIFY_CLIENT_SECRET` as secrets in the `preview` environment of the
+`mimifuwa.cc` repository for `preview.mimifuwa.cc` deployments. Content PR
+previews and production deployments run from `mimifuwa.cc-content`; configure
+the same secrets in that repository's `preview` and `production` environments.
+Set the `SPOTIFY_PLAYLIST_ID` Actions variable in each deploying repository and
+environment to use a different playlist.
 
 The CLI runs the bundled site project for build and deployment. Configure Cloudflare with `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `CLOUDFLARE_WORKER_NAME`.

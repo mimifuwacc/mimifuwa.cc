@@ -89,6 +89,13 @@ resource "github_actions_variable" "spotify_playlist_id" {
   value         = var.spotify_playlist_id
 }
 
+resource "github_actions_environment_variable" "preview_spotify_playlist_id" {
+  repository    = "mimifuwa.cc"
+  environment   = github_repository_environment.preview.environment
+  variable_name = "SPOTIFY_PLAYLIST_ID"
+  value         = var.spotify_playlist_id
+}
+
 
 import {
   to = github_actions_variable.site_url
