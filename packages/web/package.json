@@ -11,7 +11,7 @@
     "@iconify-prerendered/vue-fa-brands": "^0.28.1722793346",
     "@lucide/vue": "^1.61.0",
     "@ox-content/vite-plugin": "3.15.0",
-    "@vizejs/vite-plugin": "0.899.0",
+    "@vizejs/vite-plugin": "0.906.0",
     "@vue/compiler-sfc": "3.6.0-rc.19",
     "cf": "1.1.0",
     "vite": "catalog:",
