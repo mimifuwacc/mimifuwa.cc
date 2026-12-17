@@ -520,6 +520,7 @@ async function runPageCommand(
     name: env.CLOUDFLARE_WORKER_NAME ?? "mimifuwa-cc-local",
     main: "src/worker.ts",
     compatibility_date: "2026-12-17",
+    compatibility_flags: ["fetch_redirect_error"],
     cache: { enabled: true },
     assets: {
       binding: "ASSETS",
