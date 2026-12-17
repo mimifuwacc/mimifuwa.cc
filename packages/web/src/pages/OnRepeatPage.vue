@@ -44,7 +44,13 @@ onMounted(async () => {
 </script>
 
 <template>
-  <SiteSection id="on-repeat-page" heading-level="h1" title="On Repeat" :aria-busy="loading">
+  <SiteSection
+    id="on-repeat-page"
+    heading-level="h1"
+    subtitle="My favorite songs"
+    title="On Repeat"
+    :aria-busy="loading"
+  >
     <p v-if="loading" class="visually-hidden" role="status">曲を読み込んでいます</p>
     <p v-else-if="!tracks.length" class="load-error">曲を読み込めませんでした。</p>
     <div v-else class="track-grid">

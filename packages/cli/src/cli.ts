@@ -503,34 +503,18 @@ async function runPageCommand(
   }
 
   const configPath = join(cwd, "wrangler.jsonc");
-  let previousConfig: string | undefined;
+  const previousConfig = await readOptionalTextFile(configPath);
   const devVarsPath = join(cwd, ".dev.vars");
-  let previousDevVars: { contents: string; mode: number } | undefined;
-  let hadDevVars = false;
-  try {
-    previousConfig = await readFile(configPath, "utf8");
-  } catch (error) {
-    if (!isMissingFileError(error)) throw error;
-    // The config is generated from the deployment environment below.
+  const hasSpotifyCredentials = !!env.SPOTIFY_CLIENT_ID && !!env.SPOTIFY_CLIENT_SECRET;
+  if (
+    action === "dev" &&
+    (env.SPOTIFY_CLIENT_ID || env.SPOTIFY_CLIENT_SECRET) &&
+    !hasSpotifyCredentials
+  ) {
+    throw new Error("Set both SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET for local Spotify data");
   }
-  if (action === "dev" && (env.SPOTIFY_CLIENT_ID || env.SPOTIFY_CLIENT_SECRET)) {
-    if (!env.SPOTIFY_CLIENT_ID || !env.SPOTIFY_CLIENT_SECRET) {
-      throw new Error(
-        "Set both SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET for local Spotify data",
-      );
-    }
-    try {
-      const [contents, fileInfo] = await Promise.all([
-        readFile(devVarsPath, "utf8"),
-        stat(devVarsPath),
-      ]);
-      previousDevVars = { contents, mode: fileInfo.mode & 0o777 };
-      hadDevVars = true;
-    } catch (error) {
-      if (!isMissingFileError(error)) throw error;
-      // Create a temporary local Worker secrets file for the dev server.
-    }
-  }
+  const previousDevVars =
+    action === "dev" && hasSpotifyCredentials ? await readOptionalDevVars(devVarsPath) : undefined;
   const config = {
     $schema: "node_modules/wrangler/config-schema.json",
     name: env.CLOUDFLARE_WORKER_NAME ?? "mimifuwa-cc-local",
@@ -584,10 +568,10 @@ async function runPageCommand(
   } finally {
     if (previousConfig === undefined) await rm(configPath, { force: true });
     else await writeFile(configPath, previousConfig);
-    if (hadDevVars && previousDevVars) {
+    if (previousDevVars) {
       await writeFile(devVarsPath, previousDevVars.contents);
       await chmod(devVarsPath, previousDevVars.mode);
-    } else if (action === "dev" && env.SPOTIFY_CLIENT_ID && env.SPOTIFY_CLIENT_SECRET) {
+    } else if (action === "dev" && hasSpotifyCredentials) {
       await rm(devVarsPath, { force: true });
     }
   }
@@ -652,4 +636,23 @@ async function runPageCommand(
 
 function isMissingFileError(error: unknown): error is NodeJS.ErrnoException {
   return error instanceof Error && "code" in error && error.code === "ENOENT";
+}
+
+async function readOptionalTextFile(path: string) {
+  try {
+    return await readFile(path, "utf8");
+  } catch (error) {
+    if (isMissingFileError(error)) return undefined;
+    throw error;
+  }
+}
+
+async function readOptionalDevVars(path: string) {
+  try {
+    const [contents, fileInfo] = await Promise.all([readFile(path, "utf8"), stat(path)]);
+    return { contents, mode: fileInfo.mode & 0o777 };
+  } catch (error) {
+    if (isMissingFileError(error)) return undefined;
+    throw error;
+  }
 }

@@ -70,28 +70,32 @@ async function getAccessToken(env: SpotifyEnv) {
 }
 
 async function getPlaylistTracks(playlistId: string, token: string) {
+  const firstPageUrl = `${spotifyApiOrigin}/v1/playlists/${encodeURIComponent(playlistId)}/items?limit=100`;
   const tracks: Track[] = [];
-  let next: string | null =
-    `${spotifyApiOrigin}/v1/playlists/${encodeURIComponent(playlistId)}/items?limit=100`;
+  for await (const pageTracks of fetchPlaylistPages(firstPageUrl, token)) {
+    tracks.push(...pageTracks);
+  }
+  return tracks;
+}
 
-  while (next) {
-    if (new URL(next).origin !== spotifyApiOrigin) {
-      throw new Error("Spotify returned an invalid pagination URL");
-    }
-    const response: Response = await fetch(next, {
-      headers: { Authorization: `Bearer ${token}` },
-      redirect: "error",
-    });
-    if (!response.ok) throw new Error("Spotify playlist request failed");
-    const page = (await response.json()) as PlaylistPage;
-    for (const entry of page.items ?? []) {
-      const track = toTrack(entry.item ?? entry.track);
-      if (track) tracks.push(track);
-    }
-    next = page.next ?? null;
+async function* fetchPlaylistPages(nextUrl: string | null, token: string): AsyncGenerator<Track[]> {
+  if (!nextUrl) return;
+  if (new URL(nextUrl).origin !== spotifyApiOrigin) {
+    throw new Error("Spotify returned an invalid pagination URL");
   }
 
-  return tracks;
+  const response: Response = await fetch(nextUrl, {
+    headers: { Authorization: `Bearer ${token}` },
+    redirect: "error",
+  });
+  if (!response.ok) throw new Error("Spotify playlist request failed");
+  const page = (await response.json()) as PlaylistPage;
+  const pageTracks = (page.items ?? [])
+    .map((entry) => toTrack(entry.item ?? entry.track))
+    .filter((track): track is Track => track !== undefined);
+
+  yield pageTracks;
+  yield* fetchPlaylistPages(page.next ?? null, token);
 }
 
 function toTrack(track?: SpotifyTrack | null): Track | undefined {

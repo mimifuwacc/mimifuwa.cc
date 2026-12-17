@@ -13,13 +13,8 @@ export async function contentAsset(request: Request, storage: ContentBucket) {
     return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
   }
   const url = new URL(request.url);
-  let path: string;
-  try {
-    path = decodeURIComponent(url.pathname.slice("/api/content/assets/".length));
-  } catch {
-    return notFound();
-  }
-  if (!isPublishedContentAssetPath(path)) return notFound();
+  const path = decodeAssetPath(url.pathname);
+  if (!path || !isPublishedContentAssetPath(path)) return notFound();
 
   const revision = url.searchParams.get("revision");
   const versioned = !!revision && isContentRevision(revision);
@@ -36,4 +31,12 @@ export async function contentAsset(request: Request, storage: ContentBucket) {
   );
   headers.set("x-content-type-options", "nosniff");
   return new Response(request.method === "HEAD" ? null : result.object.body, { headers });
+}
+
+function decodeAssetPath(pathname: string) {
+  try {
+    return decodeURIComponent(pathname.slice("/api/content/assets/".length));
+  } catch {
+    return undefined;
+  }
 }

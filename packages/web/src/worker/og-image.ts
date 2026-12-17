@@ -53,24 +53,7 @@ export async function ogImage(request: Request, storage: ContentBucket) {
       : cached;
   }
 
-  let upstreamUrl = new URL(normalizedSource);
-  let upstream: Response | undefined;
-  for (let redirect = 0; redirect <= 3; redirect += 1) {
-    try {
-      upstream = await fetch(upstreamUrl, {
-        headers: { accept: "image/avif,image/webp,image/*,*/*;q=0.8" },
-        redirect: "manual",
-      });
-    } catch {
-      return new Response(null, { status: 502 });
-    }
-    if (upstream.status < 300 || upstream.status >= 400) break;
-
-    const location = upstream.headers.get("location");
-    if (!location || redirect === 3) return new Response(null, { status: 502 });
-    upstreamUrl = new URL(location, upstreamUrl);
-    if (!isSafeHttpsUrl(upstreamUrl.href)) return new Response(null, { status: 502 });
-  }
+  const upstream = await fetchImage(normalizedSource);
 
   if (!upstream?.ok || !upstream.body) return new Response(null, { status: 502 });
   const contentType = upstream.headers.get("content-type")?.split(";", 1)[0].trim();
@@ -105,11 +88,10 @@ export async function ogImage(request: Request, storage: ContentBucket) {
   }
 
   const body = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
+  chunks.reduce((offset, chunk) => {
     body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+    return offset + chunk.byteLength;
+  }, 0);
 
   const response = new Response(body, {
     headers: {
@@ -120,4 +102,27 @@ export async function ogImage(request: Request, storage: ContentBucket) {
   });
   await putCacheBestEffort(cache, cacheKey, response);
   return request.method === "HEAD" ? new Response(null, { headers: response.headers }) : response;
+}
+
+async function fetchImage(source: string, redirectsRemaining = 3): Promise<Response | undefined> {
+  const response = await fetch(source, {
+    headers: { accept: "image/avif,image/webp,image/*,*/*;q=0.8" },
+    redirect: "manual",
+  }).catch(() => undefined);
+  if (!response) return undefined;
+  if (response.status < 300 || response.status >= 400) return response;
+
+  const location = response.headers.get("location");
+  if (!location || redirectsRemaining === 0) return undefined;
+  const nextUrl = resolveSafeHttpsUrl(location, source);
+  return nextUrl ? fetchImage(nextUrl, redirectsRemaining - 1) : undefined;
+}
+
+function resolveSafeHttpsUrl(location: string, source: string) {
+  try {
+    const url = new URL(location, source);
+    return isSafeHttpsUrl(url.href) ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
 }
