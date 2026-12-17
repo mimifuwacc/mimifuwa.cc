@@ -19,6 +19,7 @@
   },
   "devDependencies": {
     "@mimifuwacc/mimifuwa.cc-cli": "workspace:*",
+    "@types/node": "^26.0.0",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   }
