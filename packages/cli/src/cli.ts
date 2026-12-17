@@ -631,6 +631,11 @@ async function deployWithCf(args: string[], sourceRoot: string, env: NodeJS.Proc
   const stageRoot = await mkdtemp(join(tmpdir(), "mimifuwacc-web-deploy-"));
   const stageWebRoot = join(stageRoot, "web");
   const secretsPath = join(stageRoot, "secrets.json");
+  const dependencyNodeModules =
+    createRequire(import.meta.url)
+      .resolve.paths("@cloudflare/vite-plugin")
+      ?.find((path) => existsSync(join(path, "@cloudflare", "vite-plugin"))) ??
+    join(cliRoot, "node_modules");
   const filteredArgs = args.filter((arg) => arg !== "--platform" && arg !== "cloudflare");
   const spotifyClientId = env.SPOTIFY_CLIENT_ID;
   const spotifyClientSecret = env.SPOTIFY_CLIENT_SECRET;
@@ -660,8 +665,8 @@ async function deployWithCf(args: string[], sourceRoot: string, env: NodeJS.Proc
         );
       },
     });
-    await symlink(join(cliRoot, "node_modules"), join(stageRoot, "node_modules"), "dir");
-    await symlink(join(cliRoot, "node_modules"), join(stageWebRoot, "node_modules"), "dir");
+    await symlink(dependencyNodeModules, join(stageRoot, "node_modules"), "dir");
+    await symlink(dependencyNodeModules, join(stageWebRoot, "node_modules"), "dir");
     await symlink(join(cliRoot, "dist"), join(stageRoot, "dist"), "dir");
     await mkdir(join(stageRoot, "cli"));
     await symlink(join(cliRoot, "dist"), join(stageRoot, "cli", "dist"), "dir");
