@@ -59,14 +59,16 @@ mimifuwacc web build
 Production workflows run `content publish` followed by `web deploy`. They provide `CONTENT_DIR`, `CONTENT_DATA_DIR`, `SITE_URL`,
 `CONTENT_BUCKET`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_WORKER_NAME`, and
 `CLOUDFLARE_API_TOKEN`. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`
-for the On Repeat Worker endpoint; `web deploy` installs them as Worker secrets.
+for the On Repeat Worker endpoint; `web deploy` uploads them as Worker secrets
+with the deployment.
 Set `SPOTIFY_PLAYLIST_ID` to override the default playlist. Locally, `publish` and `deploy` need the Cloudflare
 variables and credentials for the target Worker and R2 bucket. The CLI sets the
 bundled site's working directory and package version automatically.
 
 `vite.config.ts` is the app's single toolchain entry point. It configures Ox
 Content page generation, Vize's Vue compiler and tooling, and Cloudflare's Vite
-plugin. The CLI supplies the Worker bindings in a temporary Wrangler config for
-each command. The application source lives in `packages/web/`. The CLI build copies it into
-`web/` inside the distributable package and packages `packages/sample-content/`
-as the adjacent fixture.
+plugin. The CLI supplies a temporary Wrangler config for local development. For
+deployment, `cf deploy` runs the Vite build and publishes the Worker version,
+including declared secrets. The application source lives in `packages/web/`.
+The CLI build copies it into `web/` inside the distributable package and
+packages `packages/sample-content/` as the adjacent fixture.

@@ -17,7 +17,8 @@ Cloudflare API tokens need these account permissions:
 - Preview token: `Workers Scripts: Edit`, `Workers R2 Storage: Edit`, `Account Settings: Read`, and `Browser Run: Edit`.
 - Production token in the `mimifuwa.cc-content` repository: the same permissions to generate article OG images.
 
-Content is uploaded to the `STORAGE` bucket configured for each deployment. The workspace uses Cloudflare's `cf` CLI for R2 uploads and Wrangler for Worker deployment.
+Content is uploaded to the `STORAGE` bucket configured for each deployment.
+The CLI uses Cloudflare's `cf` command for both R2 uploads and Worker deployment.
 
 ```sh
 mimifuwacc web dev
@@ -31,7 +32,7 @@ static page loads. Cloudflare Workers Cache stores successful responses for six
 hours, including on `workers.dev` previews, and shares cache fills across edge
 locations. The response is not retained by browsers, so they recheck the Worker
 on each page load. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in the
-deploy environment; the CLI installs them as Worker secrets after deployment.
+deploy environment; the CLI uploads them as Worker secrets with the deployment.
 `SPOTIFY_PLAYLIST_ID` can override the default playlist
 (`07cQ6HJacPocpTInt52Taj`). The page stays visually blank while loading, never
 renders sample tracks, and shows an error message if Spotify cannot be reached.
