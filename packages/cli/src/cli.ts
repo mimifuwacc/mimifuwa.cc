@@ -661,6 +661,7 @@ async function deployWithCf(args: string[], sourceRoot: string, env: NodeJS.Proc
       },
     });
     await symlink(join(cliRoot, "node_modules"), join(stageRoot, "node_modules"), "dir");
+    await symlink(join(cliRoot, "node_modules"), join(stageWebRoot, "node_modules"), "dir");
     await symlink(join(cliRoot, "dist"), join(stageRoot, "dist"), "dir");
     await mkdir(join(stageRoot, "cli"));
     await symlink(join(cliRoot, "dist"), join(stageRoot, "cli", "dist"), "dir");
