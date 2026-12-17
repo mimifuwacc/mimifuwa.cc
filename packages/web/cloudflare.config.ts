@@ -5,11 +5,17 @@ export default defineConfig({
   worker: {
     name: process.env.CLOUDFLARE_WORKER_NAME ?? "mimifuwa-cc-local",
     entrypoint: "src/worker.ts",
-    compatibilityDate: "2026-11-23",
+    compatibilityDate: "2026-12-17",
+    cache: { enabled: true },
     assets: { runWorkerFirst: ["/api/*"] },
     env: {
       ASSETS: bindings.assets(),
       STORAGE: bindings.r2({ name: process.env.CONTENT_BUCKET ?? "mimifuwa-cc-local-storage" }),
+      SPOTIFY_CLIENT_ID: bindings.secret(),
+      SPOTIFY_CLIENT_SECRET: bindings.secret(),
+      SPOTIFY_PLAYLIST_ID: bindings.text(
+        process.env.SPOTIFY_PLAYLIST_ID ?? "07cQ6HJacPocpTInt52Taj",
+      ),
     },
   },
 });

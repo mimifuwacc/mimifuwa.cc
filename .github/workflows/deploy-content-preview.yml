@@ -38,6 +38,10 @@ on:
     secrets:
       cloudflare_api_token:
         required: true
+      spotify_client_id:
+        required: false
+      spotify_client_secret:
+        required: false
 permissions:
   contents: read
   packages: read
@@ -53,6 +57,9 @@ jobs:
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare_account_id }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.cloudflare_api_token }}
+      SPOTIFY_CLIENT_ID: ${{ secrets.spotify_client_id }}
+      SPOTIFY_CLIENT_SECRET: ${{ secrets.spotify_client_secret }}
+      SPOTIFY_PLAYLIST_ID: ${{ vars.SPOTIFY_PLAYLIST_ID }}
       CLOUDFLARE_WORKER_NAME: mimifuwa-cc-pr-${{ inputs.preview_id }}
       CONTENT_BUCKET: ${{ inputs.content_bucket }}
       CONTENT_REVISION: ${{ inputs.content_ref }}

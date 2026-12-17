@@ -26,4 +26,29 @@ mimifuwacc content publish
 mimifuwacc web deploy --platform cloudflare
 ```
 
+The On Repeat page fetches its playlist from `/api/spotify/on-repeat` after the
+static page loads. Cloudflare Workers Cache stores successful responses for six
+hours, including on `workers.dev` previews, and shares cache fills across edge
+locations. The response is not retained by browsers, so they recheck the Worker
+on each page load. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` in the
+deploy environment; the CLI installs them as Worker secrets after deployment.
+`SPOTIFY_PLAYLIST_ID` can override the default playlist
+(`07cQ6HJacPocpTInt52Taj`). The page stays visually blank while loading, never
+renders sample tracks, and shows an error message if Spotify cannot be reached.
+
+For local development, load the 1Password references and start the site with:
+
+```sh
+direnv exec . op run --env-file=infra/terraform/.env.op -- vp run dev
+```
+
+The CLI supplies credentials to the local Worker for the dev session and
+removes its temporary secrets file when the server exits. If another Vite process
+already holds the project lock, add `-- --port 5174 --bypass-lock` to the command.
+
+For GitHub deployments, configure `SPOTIFY_CLIENT_ID` and
+`SPOTIFY_CLIENT_SECRET` as secrets in the `production` and `preview` environments
+of `mimifuwa.cc-content`.
+Set the `SPOTIFY_PLAYLIST_ID` Actions variable to use a different playlist.
+
 The CLI runs the bundled site project for build and deployment. Configure Cloudflare with `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, and `CLOUDFLARE_WORKER_NAME`.

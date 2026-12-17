@@ -13,3 +13,9 @@ variable "variables" {
   type        = map(string)
   default     = {}
 }
+
+variable "spotify_playlist_id" {
+  description = "Spotify playlist ID used by the On Repeat Worker endpoint."
+  type        = string
+  default     = "07cQ6HJacPocpTInt52Taj"
+}

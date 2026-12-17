@@ -9,7 +9,6 @@ export type HomePageProps = {
 };
 
 export type LinksPageProps = { links: SiteContent["links"] };
-export type OnRepeatPageProps = { tracks: SiteContent["tracks"] };
 export type PostsPageProps = { posts: PostSummary[]; hasError: boolean };
 export type WorksPageProps = { works: WorkItem[]; hasError: boolean };
 export type PostArticlePageProps = { article: PostArticle | null; hasError: boolean };

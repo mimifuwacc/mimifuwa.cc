@@ -206,7 +206,7 @@ const routes: Array<{
   route(
     "/onrepeat/",
     OnRepeatPage,
-    { tracks: siteContent.tracks },
+    {},
     siteHead(__SITE_ORIGIN__, "On Repeat", "最近よく聴いている曲を紹介しています．", "/onrepeat/"),
   ),
 ];

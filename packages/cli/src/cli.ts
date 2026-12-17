@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { existsSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { execFileSync, spawn } from "node:child_process";
 import { Command } from "commander";
 import { createRequire } from "node:module";
@@ -503,17 +503,24 @@ async function runPageCommand(
   }
 
   const configPath = join(cwd, "wrangler.jsonc");
-  let previousConfig: string | undefined;
-  try {
-    previousConfig = await readFile(configPath, "utf8");
-  } catch {
-    // The config is generated from the deployment environment below.
+  const previousConfig = await readOptionalTextFile(configPath);
+  const devVarsPath = join(cwd, ".dev.vars");
+  const hasSpotifyCredentials = !!env.SPOTIFY_CLIENT_ID && !!env.SPOTIFY_CLIENT_SECRET;
+  if (
+    action === "dev" &&
+    (env.SPOTIFY_CLIENT_ID || env.SPOTIFY_CLIENT_SECRET) &&
+    !hasSpotifyCredentials
+  ) {
+    throw new Error("Set both SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET for local Spotify data");
   }
+  const previousDevVars =
+    action === "dev" && hasSpotifyCredentials ? await readOptionalDevVars(devVarsPath) : undefined;
   const config = {
     $schema: "node_modules/wrangler/config-schema.json",
     name: env.CLOUDFLARE_WORKER_NAME ?? "mimifuwa-cc-local",
     main: "src/worker.ts",
-    compatibility_date: "2026-11-23",
+    compatibility_date: "2026-12-17",
+    cache: { enabled: true },
     assets: {
       binding: "ASSETS",
       directory: relative(cwd, resolve(env.WEB_OUTPUT_DIR ?? join(cwd, "dist/client")))
@@ -527,22 +534,46 @@ async function runPageCommand(
         bucket_name: env.CONTENT_BUCKET ?? "mimifuwa-cc-local-storage",
       },
     ],
+    ...(env.SPOTIFY_PLAYLIST_ID ? { vars: { SPOTIFY_PLAYLIST_ID: env.SPOTIFY_PLAYLIST_ID } } : {}),
   };
 
   try {
     await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`);
+    if (action === "dev" && env.SPOTIFY_CLIENT_ID && env.SPOTIFY_CLIENT_SECRET) {
+      const appendedVars = [
+        `SPOTIFY_CLIENT_ID=${JSON.stringify(env.SPOTIFY_CLIENT_ID)}`,
+        `SPOTIFY_CLIENT_SECRET=${JSON.stringify(env.SPOTIFY_CLIENT_SECRET)}`,
+      ].join("\n");
+      const base = (previousDevVars?.contents ?? "")
+        .split(/\r?\n/)
+        .filter((line) => !/^\s*SPOTIFY_CLIENT_(?:ID|SECRET)\s*=/.test(line))
+        .join("\n");
+      await writeFile(
+        devVarsPath,
+        `${base}${base && !base.endsWith("\n") ? "\n" : ""}${appendedVars}\n`,
+        { mode: 0o600 },
+      );
+      await chmod(devVarsPath, 0o600);
+    }
     if (action === "deploy") {
       await runCli("vp", ["build"], { ...env, CF_DEPLOY_ENABLED: "0" });
       await runCli("wrangler", [
         "deploy",
         ...args.filter((arg) => arg !== "--platform" && arg !== "cloudflare"),
       ]);
+      await setSpotifySecrets(env);
     } else {
       await runCli("vp", [action, ...args]);
     }
   } finally {
     if (previousConfig === undefined) await rm(configPath, { force: true });
     else await writeFile(configPath, previousConfig);
+    if (previousDevVars) {
+      await writeFile(devVarsPath, previousDevVars.contents);
+      await chmod(devVarsPath, previousDevVars.mode);
+    } else if (action === "dev" && hasSpotifyCredentials) {
+      await rm(devVarsPath, { force: true });
+    }
   }
 
   async function runCli(
@@ -572,5 +603,56 @@ async function runPageCommand(
           );
       });
     });
+  }
+
+  async function setSpotifySecrets(secretEnv: NodeJS.ProcessEnv) {
+    const clientId = secretEnv.SPOTIFY_CLIENT_ID;
+    const clientSecret = secretEnv.SPOTIFY_CLIENT_SECRET;
+    if (!clientId && !clientSecret) return;
+    if (!clientId || !clientSecret) {
+      throw new Error("Set both SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET to configure Spotify");
+    }
+    for (const [name, value] of [
+      ["SPOTIFY_CLIENT_ID", clientId],
+      ["SPOTIFY_CLIENT_SECRET", clientSecret],
+    ]) {
+      await new Promise<void>((resolvePromise, rejectPromise) => {
+        const child = spawn("wrangler", ["secret", "put", name], {
+          cwd,
+          env: secretEnv,
+          stdio: ["pipe", "inherit", "inherit"],
+          shell: process.platform === "win32",
+        });
+        child.once("error", rejectPromise);
+        child.once("exit", (code) => {
+          if (code === 0) resolvePromise();
+          else rejectPromise(new Error(`Could not set Worker secret ${name}`));
+        });
+        child.stdin.end(value);
+      });
+    }
+  }
+}
+
+function isMissingFileError(error: unknown): error is NodeJS.ErrnoException {
+  return error instanceof Error && "code" in error && error.code === "ENOENT";
+}
+
+async function readOptionalTextFile(path: string) {
+  try {
+    return await readFile(path, "utf8");
+  } catch (error) {
+    if (isMissingFileError(error)) return undefined;
+    throw error;
+  }
+}
+
+async function readOptionalDevVars(path: string) {
+  try {
+    const [contents, fileInfo] = await Promise.all([readFile(path, "utf8"), stat(path)]);
+    return { contents, mode: fileInfo.mode & 0o777 };
+  } catch (error) {
+    if (isMissingFileError(error)) return undefined;
+    throw error;
   }
 }

@@ -58,7 +58,9 @@ mimifuwacc web build
 
 Production workflows run `content publish` followed by `web deploy`. They provide `CONTENT_DIR`, `CONTENT_DATA_DIR`, `SITE_URL`,
 `CONTENT_BUCKET`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_WORKER_NAME`, and
-`CLOUDFLARE_API_TOKEN`. Locally, `publish` and `deploy` need the Cloudflare
+`CLOUDFLARE_API_TOKEN`. Set `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`
+for the On Repeat Worker endpoint; `web deploy` installs them as Worker secrets.
+Set `SPOTIFY_PLAYLIST_ID` to override the default playlist. Locally, `publish` and `deploy` need the Cloudflare
 variables and credentials for the target Worker and R2 bucket. The CLI sets the
 bundled site's working directory and package version automatically.
 
