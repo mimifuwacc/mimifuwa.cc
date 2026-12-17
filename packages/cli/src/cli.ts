@@ -202,14 +202,14 @@ async function publishContent(publishOptions: { activate: boolean } = { activate
         reused += 1;
         continue;
       }
-      uploadObject(appRoot, env, bucket, key, file);
+      uploadObject(env, bucket, key, file);
       uploaded.add(key);
       console.info(`Uploaded ${file.path}`);
     }
 
     const manifestPath = join(outDir, "assets.json");
     await writeFile(manifestPath, `${JSON.stringify({ version: 1, files: manifest })}\n`);
-    uploadObject(appRoot, env, bucket, `content/revisions/${revision}/assets.json`, {
+    uploadObject(env, bucket, `content/revisions/${revision}/assets.json`, {
       path: "assets.json",
       file: manifestPath,
       contentType: "application/json; charset=utf-8",
@@ -221,7 +221,7 @@ async function publishContent(publishOptions: { activate: boolean } = { activate
     if (publishOptions.activate) {
       const activeManifest = join(outDir, "active-revision.json");
       await writeFile(activeManifest, `${JSON.stringify({ revision })}\n`);
-      uploadObject(appRoot, env, bucket, "content/active-revision.json", {
+      uploadObject(env, bucket, "content/active-revision.json", {
         path: "content/active-revision.json",
         file: activeManifest,
         contentType: "application/json; charset=utf-8",
@@ -346,27 +346,22 @@ async function getStorageTarget() {
   return { bucket, accountId };
 }
 
-function uploadObject(
-  cwd: string,
-  env: NodeJS.ProcessEnv,
-  bucket: string,
-  key: string,
-  file: PayloadFile,
-) {
+function uploadObject(env: NodeJS.ProcessEnv, bucket: string, key: string, file: PayloadFile) {
   execFileSync(
-    process.env.WRANGLER_BIN ?? join(cliRoot, "node_modules", ".bin", "wrangler"),
+    process.env.CF_BIN ?? join(cliRoot, "node_modules", ".bin", "cf"),
     [
       "r2",
-      "object",
+      "objects",
       "put",
-      `${bucket}/${key}`,
+      key,
+      "--bucket-name",
+      bucket,
       "--file",
       file.file,
       "--content-type",
       file.contentType,
-      "--remote",
     ],
-    { cwd, env, stdio: "inherit" },
+    { cwd: process.cwd(), env, stdio: "inherit" },
   );
 }
 
