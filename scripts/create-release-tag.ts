@@ -42,10 +42,10 @@ if (
   throw new Error("Pass one v-prefixed semantic version tag, such as v5.0.1");
 }
 
-git(["fetch", "--quiet", "origin", "main", "--tags"]);
+git(["fetch", "--quiet", "origin", "main:refs/remotes/origin/main"]);
 const commit = git(["rev-parse", "refs/remotes/origin/main"]);
 
-if (git(["tag", "--list", tag])) {
+if (git(["tag", "--list", tag]) || git(["ls-remote", "--tags", "origin", `refs/tags/${tag}`])) {
   throw new Error(`Tag ${tag} already exists locally or on origin`);
 }
 
