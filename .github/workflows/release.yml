@@ -186,7 +186,12 @@ jobs:
             infra/terraform/main.tf
             flake.nix
             flake.lock
+            package.json
             pnpm-lock.yaml
+            pnpm-workspace.yaml
+            vite.config.ts
+            README.md
+            articles/posts/**
 
   enable-content-auto-merge:
     needs: open-content-upgrade
