@@ -136,21 +136,7 @@ jobs:
         env:
           PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@mimifuwacc":{"authToken":"${{ secrets.GITHUB_TOKEN }}"}}}'
         run: |
-          if ! grep -Fq "'@mimifuwacc/contour-cli': true" pnpm-workspace.yaml; then
-            sed -i "/^allowBuilds:/a\  '@mimifuwacc/contour-cli': true" pnpm-workspace.yaml
-          fi
           pnpm add --save-dev @mimifuwacc/contour-cli@latest
-          if grep -Fq '@mimifuwacc/mimifuwa.cc-cli' package.json; then
-            pnpm remove @mimifuwacc/mimifuwa.cc-cli
-          fi
-          git grep -Ilz \
-            -e '@mimifuwacc/mimifuwa\.cc-cli' \
-            -e 'mimifuwacc content' \
-            -e 'mimifuwacc web' \
-            | xargs -0 -r sed -i \
-                -e 's|@mimifuwacc/mimifuwa\.cc-cli|@mimifuwacc/contour-cli|g' \
-                -e 's|mimifuwacc content|contour content|g' \
-                -e 's|mimifuwacc web|contour web|g'
 
       - name: Update site release references
         if: steps.release-check.outputs.skip != 'true'
@@ -193,10 +179,6 @@ jobs:
             flake.lock
             package.json
             pnpm-lock.yaml
-            pnpm-workspace.yaml
-            vite.config.ts
-            README.md
-            articles/posts/**
 
   enable-content-auto-merge:
     needs: open-content-upgrade
