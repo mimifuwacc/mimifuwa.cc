@@ -136,8 +136,13 @@ jobs:
         env:
           PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@mimifuwacc":{"authToken":"${{ secrets.GITHUB_TOKEN }}"}}}'
         run: |
+          if ! grep -Fq "'@mimifuwacc/contour-cli': true" pnpm-workspace.yaml; then
+            sed -i "/^allowBuilds:/a\  '@mimifuwacc/contour-cli': true" pnpm-workspace.yaml
+          fi
           pnpm add --save-dev @mimifuwacc/contour-cli@latest
-          pnpm remove @mimifuwacc/mimifuwa.cc-cli
+          if grep -Fq '@mimifuwacc/mimifuwa.cc-cli' package.json; then
+            pnpm remove @mimifuwacc/mimifuwa.cc-cli
+          fi
           git grep -Ilz \
             -e '@mimifuwacc/mimifuwa\.cc-cli' \
             -e 'mimifuwacc content' \
@@ -176,7 +181,7 @@ jobs:
           commit-message: "chore(deps): update dependency @mimifuwacc/contour-cli to ${{ github.ref_name }}"
           title: "chore(deps): update dependency @mimifuwacc/contour-cli to ${{ github.ref_name }}"
           body: |
-            Updates the `@mimifuwacc/contour-cli` dependency, reusable build and deployment workflows, shared Terraform module, and development flake lock to the `mimifuwa.cc` release `${{ github.ref_name }}`.
+            Updates the `@mimifuwacc/contour-cli` dependency, reusable build and deployment workflows, shared Terraform module, and development flake lock to the `contour` release `${{ github.ref_name }}`.
 
             The release workflow enables squash auto-merge as soon as this pull request is opened. The content repository requires its build and validation checks before merging. If those checks have already passed, the release workflow merges the expected commit directly.
           add-paths: |
