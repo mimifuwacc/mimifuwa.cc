@@ -44,4 +44,4 @@ jobs:
         working-directory: content
         env:
           CONTENT_REVISION: ${{ inputs.content_ref }}
-        run: vp exec -- mimifuwacc content build
+        run: vp exec -- contour content build

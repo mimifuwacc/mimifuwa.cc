@@ -2,7 +2,7 @@
 
 Fictional content bundled with the CLI for local development and preview
 deployments. This fixture follows
-`mimifuwa.cc-content`'s layout so both repositories pass through the same Ox
+`anima`'s layout so both repositories pass through the same Ox
 Content and structured-data pipelines:
 
 ```text

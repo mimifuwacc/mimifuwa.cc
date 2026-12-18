@@ -39,12 +39,12 @@ variable "spotify_playlist_id" {
 }
 
 resource "github_repository_environment" "preview" {
-  repository  = "mimifuwa.cc"
+  repository  = "contour"
   environment = "preview"
 }
 
 resource "github_branch_protection" "content_main" {
-  repository_id = "mimifuwa.cc-content"
+  repository_id = "anima"
   pattern       = "main"
 
   required_status_checks {
@@ -54,43 +54,43 @@ resource "github_branch_protection" "content_main" {
 }
 
 resource "github_actions_variable" "site_url" {
-  repository    = "mimifuwa.cc"
+  repository    = "contour"
   variable_name = "SITE_URL"
   value         = var.preview_site_url
 }
 
 resource "github_actions_variable" "cloudflare_account_id" {
-  repository    = "mimifuwa.cc"
+  repository    = "contour"
   variable_name = "CLOUDFLARE_ACCOUNT_ID"
   value         = var.cloudflare_account_id
 }
 
 resource "github_actions_variable" "cloudflare_zone_id" {
-  repository    = "mimifuwa.cc"
+  repository    = "contour"
   variable_name = "CLOUDFLARE_ZONE_ID"
   value         = var.cloudflare_zone_id
 }
 
 resource "github_actions_variable" "cloudflare_worker_name" {
-  repository    = "mimifuwa.cc"
+  repository    = "contour"
   variable_name = "CLOUDFLARE_WORKER_NAME"
   value         = var.preview_worker_name
 }
 
 resource "github_actions_variable" "content_bucket" {
-  repository    = "mimifuwa.cc"
+  repository    = "contour"
   variable_name = "CONTENT_BUCKET"
   value         = var.preview_content_bucket
 }
 
 resource "github_actions_variable" "spotify_playlist_id" {
-  repository    = "mimifuwa.cc-content"
+  repository    = "anima"
   variable_name = "SPOTIFY_PLAYLIST_ID"
   value         = var.spotify_playlist_id
 }
 
 resource "github_actions_environment_variable" "preview_spotify_playlist_id" {
-  repository    = "mimifuwa.cc"
+  repository    = "contour"
   environment   = github_repository_environment.preview.environment
   variable_name = "SPOTIFY_PLAYLIST_ID"
   value         = var.spotify_playlist_id
@@ -99,27 +99,27 @@ resource "github_actions_environment_variable" "preview_spotify_playlist_id" {
 
 import {
   to = github_actions_variable.site_url
-  id = "mimifuwa.cc:SITE_URL"
+  id = "contour:SITE_URL"
 }
 
 import {
   to = github_actions_variable.cloudflare_account_id
-  id = "mimifuwa.cc:CLOUDFLARE_ACCOUNT_ID"
+  id = "contour:CLOUDFLARE_ACCOUNT_ID"
 }
 
 import {
   to = github_actions_variable.cloudflare_zone_id
-  id = "mimifuwa.cc:CLOUDFLARE_ZONE_ID"
+  id = "contour:CLOUDFLARE_ZONE_ID"
 }
 
 import {
   to = github_actions_variable.cloudflare_worker_name
-  id = "mimifuwa.cc:CLOUDFLARE_WORKER_NAME"
+  id = "contour:CLOUDFLARE_WORKER_NAME"
 }
 
 import {
   to = github_actions_variable.spotify_playlist_id
-  id = "mimifuwa.cc-content:SPOTIFY_PLAYLIST_ID"
+  id = "anima:SPOTIFY_PLAYLIST_ID"
 }
 
 resource "cloudflare_workers_custom_domain" "preview" {

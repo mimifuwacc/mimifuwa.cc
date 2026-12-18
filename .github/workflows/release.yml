@@ -48,14 +48,14 @@ jobs:
           echo "package_tag=$PACKAGE_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Build CLI package
-        run: vp run --filter @mimifuwacc/mimifuwa.cc-cli build
+        run: vp run --filter @mimifuwacc/contour-cli build
 
       - name: Publish CLI to GitHub Packages
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@mimifuwacc":{"authToken":"${NODE_AUTH_TOKEN}"}}}'
           PACKAGE_TAG: ${{ steps.release.outputs.package_tag }}
-        run: pnpm --filter @mimifuwacc/mimifuwa.cc-cli publish --no-git-checks --ignore-scripts --no-provenance --tag "$PACKAGE_TAG"
+        run: pnpm --filter @mimifuwacc/contour-cli publish --no-git-checks --ignore-scripts --no-provenance --tag "$PACKAGE_TAG"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
@@ -101,7 +101,7 @@ jobs:
           app-id: ${{ secrets.CONTENT_REPO_APP_CLIENT_ID }}
           private-key: ${{ secrets.CONTENT_REPO_APP_PRIVATE_KEY }}
           owner: mimifuwacc
-          repositories: mimifuwa.cc-content
+          repositories: anima
           permission-contents: write
           permission-pull-requests: write
           permission-workflows: write
@@ -110,7 +110,7 @@ jobs:
         if: steps.release-check.outputs.skip != 'true'
         uses: actions/checkout@v7
         with:
-          repository: mimifuwacc/mimifuwa.cc-content
+          repository: mimifuwacc/anima
           token: ${{ steps.app-token.outputs.token }}
           path: content
 
@@ -136,7 +136,16 @@ jobs:
         env:
           PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@mimifuwacc":{"authToken":"${{ secrets.GITHUB_TOKEN }}"}}}'
         run: |
-          pnpm update --lockfile-only @mimifuwacc/mimifuwa.cc-cli
+          pnpm add --save-dev @mimifuwacc/contour-cli@latest
+          pnpm remove @mimifuwacc/mimifuwa.cc-cli
+          git grep -Ilz \
+            -e '@mimifuwacc/mimifuwa\.cc-cli' \
+            -e 'mimifuwacc content' \
+            -e 'mimifuwacc web' \
+            | xargs -0 -r sed -i \
+                -e 's|@mimifuwacc/mimifuwa\.cc-cli|@mimifuwacc/contour-cli|g' \
+                -e 's|mimifuwacc content|contour content|g' \
+                -e 's|mimifuwacc web|contour web|g'
 
       - name: Update site release references
         if: steps.release-check.outputs.skip != 'true'
@@ -145,14 +154,14 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           sed -i '/^[[:space:]]*site_ref:/d' .github/workflows/build-content.yml
-          sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/deploy.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/deploy.yml@${RELEASE_TAG}|" .github/workflows/deploy-content.yml
-          sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/build.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/build.yml@${RELEASE_TAG}|" .github/workflows/build-content.yml
+          sed -i "s|mimifuwacc/contour/.github/workflows/deploy.yml@[^[:space:]]*|mimifuwacc/contour/.github/workflows/deploy.yml@${RELEASE_TAG}|" .github/workflows/deploy-content.yml
+          sed -i "s|mimifuwacc/contour/.github/workflows/build.yml@[^[:space:]]*|mimifuwacc/contour/.github/workflows/build.yml@${RELEASE_TAG}|" .github/workflows/build-content.yml
           if [ -f .github/workflows/deploy-preview.yml ]; then
-            sed -i "s|mimifuwacc/mimifuwa.cc/.github/workflows/deploy-content-preview.yml@[^[:space:]]*|mimifuwacc/mimifuwa.cc/.github/workflows/deploy-content-preview.yml@${RELEASE_TAG}|" .github/workflows/deploy-preview.yml
+            sed -i "s|mimifuwacc/contour/.github/workflows/deploy-content-preview.yml@[^[:space:]]*|mimifuwacc/contour/.github/workflows/deploy-content-preview.yml@${RELEASE_TAG}|" .github/workflows/deploy-preview.yml
             sed -i "s|site_ref: .*|site_ref: ${RELEASE_TAG}|" .github/workflows/deploy-preview.yml
           fi
-          sed -i "s|mimifuwacc/mimifuwa.cc.git//infra/terraform/modules/github-environment?ref=[^\"]*|mimifuwacc/mimifuwa.cc.git//infra/terraform/modules/github-environment?ref=${RELEASE_TAG}|" infra/terraform/main.tf
-          sed -i "s|github:mimifuwacc/mimifuwa.cc/[^\"]*|github:mimifuwacc/mimifuwa.cc/${RELEASE_TAG}|" flake.nix
+          sed -i "s|mimifuwacc/contour.git//infra/terraform/modules/github-environment?ref=[^\"]*|mimifuwacc/contour.git//infra/terraform/modules/github-environment?ref=${RELEASE_TAG}|" infra/terraform/main.tf
+          sed -i "s|github:mimifuwacc/contour/[^\"]*|github:mimifuwacc/contour/${RELEASE_TAG}|" flake.nix
           nix flake lock
 
       - name: Open upgrade pull request
@@ -164,10 +173,10 @@ jobs:
           path: content
           branch: chore/upgrade-site
           delete-branch: true
-          commit-message: "chore(deps): update dependency @mimifuwacc/mimifuwa.cc-cli to ${{ github.ref_name }}"
-          title: "chore(deps): update dependency @mimifuwacc/mimifuwa.cc-cli to ${{ github.ref_name }}"
+          commit-message: "chore(deps): update dependency @mimifuwacc/contour-cli to ${{ github.ref_name }}"
+          title: "chore(deps): update dependency @mimifuwacc/contour-cli to ${{ github.ref_name }}"
           body: |
-            Updates the `@mimifuwacc/mimifuwa.cc-cli` dependency, reusable build and deployment workflows, shared Terraform module, and development flake lock to the `mimifuwa.cc` release `${{ github.ref_name }}`.
+            Updates the `@mimifuwacc/contour-cli` dependency, reusable build and deployment workflows, shared Terraform module, and development flake lock to the `mimifuwa.cc` release `${{ github.ref_name }}`.
 
             The release workflow enables squash auto-merge as soon as this pull request is opened. The content repository requires its build and validation checks before merging. If those checks have already passed, the release workflow merges the expected commit directly.
           add-paths: |
@@ -177,7 +186,12 @@ jobs:
             infra/terraform/main.tf
             flake.nix
             flake.lock
+            package.json
             pnpm-lock.yaml
+            pnpm-workspace.yaml
+            vite.config.ts
+            README.md
+            articles/posts/**
 
   enable-content-auto-merge:
     needs: open-content-upgrade
@@ -194,14 +208,14 @@ jobs:
           app-id: ${{ secrets.CONTENT_REPO_APP_CLIENT_ID }}
           private-key: ${{ secrets.CONTENT_REPO_APP_PRIVATE_KEY }}
           owner: mimifuwacc
-          repositories: mimifuwa.cc-content
+          repositories: anima
           permission-contents: write
           permission-pull-requests: write
 
       - name: Enable auto-merge for content upgrade
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          GH_REPO: mimifuwacc/mimifuwa.cc-content
+          GH_REPO: mimifuwacc/anima
           PR_NUMBER: ${{ needs.open-content-upgrade.outputs.pull-request-number }}
           EXPECTED_CONTENT_REF: ${{ needs.open-content-upgrade.outputs.content-ref }}
         run: |

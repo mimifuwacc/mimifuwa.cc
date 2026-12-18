@@ -88,7 +88,7 @@ jobs:
           CONTENT_DIR: ${{ github.workspace }}/content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
           OG_IMAGE_CACHE_DIR: ${{ runner.temp }}/og-image-cache
-        run: vp exec -- mimifuwacc content publish
+        run: vp exec -- contour content publish
 
       - name: Deploy SSG site
         working-directory: content
@@ -97,4 +97,4 @@ jobs:
           CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
           DEPLOY_ENV: release
           OG_IMAGE_CACHE_DIR: ${{ runner.temp }}/og-image-cache
-        run: vp exec -- mimifuwacc web deploy --platform cloudflare
+        run: vp exec -- contour web deploy --platform cloudflare

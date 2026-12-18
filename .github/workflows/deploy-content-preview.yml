@@ -69,7 +69,7 @@ jobs:
       - name: Checkout site
         uses: actions/checkout@v7
         with:
-          repository: mimifuwacc/mimifuwa.cc
+          repository: mimifuwacc/contour
           ref: ${{ inputs.site_ref }}
           path: site
 
@@ -93,21 +93,21 @@ jobs:
 
       - name: Build site CLI
         working-directory: site
-        run: vp run --filter @mimifuwacc/mimifuwa.cc-cli build
+        run: vp run --filter @mimifuwacc/contour-cli build
 
       - name: Publish preview content
         working-directory: site
         env:
           CONTENT_DIR: ${{ github.workspace }}/content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
-        run: vp exec -- mimifuwacc content publish --no-activate
+        run: vp exec -- contour content publish --no-activate
 
       - name: Deploy preview Worker
         working-directory: site
         env:
           CONTENT_DIR: ${{ github.workspace }}/content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/content/data
-        run: vp exec -- mimifuwacc web deploy --platform cloudflare
+        run: vp exec -- contour web deploy --platform cloudflare
 
   cleanup:
     if: inputs.operation == 'cleanup'
@@ -135,7 +135,7 @@ jobs:
       - name: Checkout site
         uses: actions/checkout@v7
         with:
-          repository: mimifuwacc/mimifuwa.cc
+          repository: mimifuwacc/contour
           ref: ${{ inputs.site_ref }}
           path: site
 

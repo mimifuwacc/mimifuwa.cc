@@ -197,7 +197,7 @@ importers:
 
   .:
     devDependencies:
-      '@mimifuwacc/mimifuwa.cc-cli':
+      '@mimifuwacc/contour-cli':
         specifier: workspace:*
         version: link:packages/cli
       '@types/node':
