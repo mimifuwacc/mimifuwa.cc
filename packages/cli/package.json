@@ -1,11 +1,11 @@
 {
-  "name": "@mimifuwacc/mimifuwa.cc-cli",
+  "name": "@mimifuwacc/contour-cli",
   "version": "5.0.0-dev.0",
   "description": "Vite plugin and CLI for developing, building, and deploying web pages",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/mimifuwacc/mimifuwa.cc.git",
+    "url": "https://github.com/mimifuwacc/contour.git",
     "directory": "packages/cli"
   },
   "publishConfig": {
@@ -36,7 +36,7 @@
     "vue": "3.6.0-rc.19"
   },
   "bin": {
-    "mimifuwacc": "./dist/cli.js"
+    "contour": "./dist/cli.js"
   },
   "exports": {
     "./vite": {

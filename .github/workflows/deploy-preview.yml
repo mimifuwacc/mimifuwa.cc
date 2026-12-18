@@ -50,7 +50,7 @@ jobs:
         run: echo "APP_VERSION=$(git describe --tags --abbrev=0)" >> "$GITHUB_ENV"
 
       - name: Deploy site
-        run: vp exec -- mimifuwacc web deploy --platform cloudflare
+        run: vp exec -- contour web deploy --platform cloudflare
 
       - name: Publish preview content
         env:
@@ -58,4 +58,4 @@ jobs:
           CONTENT_DIR: ${{ github.workspace }}/packages/sample-content/articles
           CONTENT_DATA_DIR: ${{ github.workspace }}/packages/sample-content/data
           SITE_URL: ${{ vars.SITE_URL }}
-        run: vp exec -- mimifuwacc content publish
+        run: vp exec -- contour content publish

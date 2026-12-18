@@ -31,7 +31,7 @@ const bundledSiteRoot = existsSync(join(sourceWebRoot, "vite.config.ts"))
   ? sourceWebRoot
   : packagedWebRoot;
 const program = new Command()
-  .name("mimifuwacc")
+  .name("contour")
   .description("Develop, build, publish, and deploy mimifuwa.cc content and website")
   .showHelpAfterError();
 

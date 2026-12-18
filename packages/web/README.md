@@ -2,7 +2,7 @@
 
 Ox Content owns Markdown processing, collections, resource rewriting, and static page output. A custom Vue host renders the site's layout and pages, while a small Cloudflare Worker serves content assets from R2 and proxies allowlisted Open Graph images.
 
-This site is bundled with `@mimifuwacc/mimifuwa.cc-cli` under `web/`. Local development uses the fictional articles and site data in `packages/sample-content/`. Production content is managed by the `mimifuwa.cc-content` repository and passed to the CLI through `CONTENT_DIR` and `CONTENT_DATA_DIR`.
+This site is bundled with `@mimifuwacc/contour-cli` under `web/`. Local development uses the fictional articles and site data in `packages/sample-content/`. Production content is managed by the `anima` repository and passed to the CLI through `CONTENT_DIR` and `CONTENT_DATA_DIR`.
 
 Version tags publish the CLI package to GitHub Packages and create a GitHub Release; they do not deploy the site. A release opens an upgrade pull request in the content repository to pin the CLI and reusable workflows to that release. After the pull request is merged, the content repository publishes its assets and builds and deploys the bundled site. The Worker name and R2 bucket are supplied by each GitHub deployment environment. The preview name and custom domain are managed by Terraform. Production settings belong to the content repository.
 
@@ -15,16 +15,16 @@ Content pull request previews use separate Workers named `mimifuwa-cc-pr-<number
 Cloudflare API tokens need these account permissions:
 
 - Preview token: `Workers Scripts: Edit`, `Workers R2 Storage: Edit`, `Account Settings: Read`, and `Browser Run: Edit`.
-- Production token in the `mimifuwa.cc-content` repository: the same permissions to generate article OG images.
+- Production token in the `anima` repository: the same permissions to generate article OG images.
 
 Content is uploaded to the `STORAGE` bucket configured for each deployment.
 The CLI uses Cloudflare's `cf` command for both R2 uploads and Worker deployment.
 
 ```sh
-mimifuwacc web dev
-mimifuwacc web build
-mimifuwacc content publish
-mimifuwacc web deploy --platform cloudflare
+contour web dev
+contour web build
+contour content publish
+contour web deploy --platform cloudflare
 ```
 
 The On Repeat page fetches its playlist from `/api/spotify/on-repeat` after the
@@ -49,8 +49,8 @@ already holds the project lock, add `-- --port 5174 --bypass-lock` to the comman
 
 For GitHub deployments, configure `SPOTIFY_CLIENT_ID` and
 `SPOTIFY_CLIENT_SECRET` as secrets in the `preview` environment of the
-`mimifuwa.cc` repository for `preview.mimifuwa.cc` deployments. Content PR
-previews and production deployments run from `mimifuwa.cc-content`; configure
+`contour` repository for `preview.mimifuwa.cc` deployments. Content PR
+previews and production deployments run from `anima`; configure
 the same secrets in that repository's `preview` and `production` environments.
 Set the `SPOTIFY_PLAYLIST_ID` Actions variable in each deploying repository and
 environment to use a different playlist.

@@ -1,5 +1,5 @@
 {
-  description = "mimifuwacc/mimifuwa.cc";
+  description = "mimifuwacc/contour";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";

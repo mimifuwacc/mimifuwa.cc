@@ -4,7 +4,7 @@
 
 ## Context
 
-The `mimifuwa.cc-content` repository is the source of truth for posts and works. The website application and CLI are maintained here and packaged together so the content repository can build and deploy the site without checking out this repository.
+The `anima` repository is the source of truth for posts and works. The website application and CLI are maintained here and packaged together so the content repository can build and deploy the site without checking out this repository.
 
 The current pipeline already points Ox Content at the selected Markdown `srcDir` and uses Ox Content collections to render posts and works. The surrounding lifecycle is split across several owners:
 

@@ -1,4 +1,4 @@
-# @mimifuwacc/mimifuwa.cc-cli
+# @mimifuwacc/contour-cli
 
 The CLI ships the complete `mimifuwa.cc` site and its Vite configuration,
 including the Ox Content custom host, Vue components, and Cloudflare Worker
@@ -10,10 +10,10 @@ installing this package; it does not need to check out the site repository.
 The repository is public, so pnpm can install the CLI directly from GitHub:
 
 ```sh
-pnpm add -D 'github:mimifuwacc/mimifuwa.cc#main&path:/packages/cli'
+pnpm add -D 'github:mimifuwacc/contour#main&path:/packages/cli'
 ```
 
-The lockfile records the commit. Run `pnpm update @mimifuwacc/mimifuwa.cc-cli`
+The lockfile records the commit. Run `pnpm update @mimifuwacc/contour-cli`
 to update it.
 
 ## Commands
@@ -22,10 +22,10 @@ Run from a content repository with `articles/posts/`, `articles/works/`, and
 `data/`:
 
 ```sh
-mimifuwacc content dev
-mimifuwacc content build
-mimifuwacc content publish
-mimifuwacc web deploy --platform cloudflare
+contour content dev
+contour content build
+contour content publish
+contour web deploy --platform cloudflare
 ```
 
 `content dev` runs the bundled `mimifuwa.cc` site with the current repository's
@@ -50,8 +50,8 @@ The `mimifuwa.cc` repository can run the bundled site directly with sample
 content:
 
 ```sh
-mimifuwacc web dev
-mimifuwacc web build
+contour web dev
+contour web build
 ```
 
 ## Configuration

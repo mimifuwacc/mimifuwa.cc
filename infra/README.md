@@ -1,8 +1,8 @@
 # Preview infrastructure
 
 This Terraform root manages the `preview` GitHub Actions environment and the
-`preview.mimifuwa.cc` Worker custom domain in `mimifuwa.cc`. Production
-configuration lives in the `mimifuwa.cc-content`
+`preview.mimifuwa.cc` Worker custom domain in `contour`. Production
+configuration lives in the `anima`
 repository so each repository owns its own deployment settings.
 
 | Setting                                          | Source                                                               |
@@ -10,8 +10,8 @@ repository so each repository owns its own deployment settings.
 | Preview URL (`SITE_URL`)                         | Terraform variable                                                   |
 | Cloudflare account ID (`CLOUDFLARE_ACCOUNT_ID`)  | Terraform-managed GitHub environment variable                        |
 | Worker name (`CLOUDFLARE_WORKER_NAME`)           | GitHub Actions variable and Terraform input                          |
-| Preview Spotify playlist (`SPOTIFY_PLAYLIST_ID`) | Terraform-managed `preview` environment variable in `mimifuwa.cc`    |
-| Content Spotify playlist (`SPOTIFY_PLAYLIST_ID`) | Terraform-managed repository variable in `mimifuwa.cc-content`       |
+| Preview Spotify playlist (`SPOTIFY_PLAYLIST_ID`) | Terraform-managed `preview` environment variable in `contour`        |
+| Content Spotify playlist (`SPOTIFY_PLAYLIST_ID`) | Terraform-managed repository variable in `anima`                     |
 | Cloudflare zone ID                               | Terraform variable                                                   |
 | Cloudflare API token                             | 1Password for local Terraform; GitHub environment secret for Actions |
 | Spotify client credentials                       | GitHub environment secrets; never Terraform state                    |
@@ -53,8 +53,8 @@ domain configuration; it does not manage Worker scripts.
    the references, and keep it local. It reads all local Cloudflare and R2
    values from 1Password; the example itself contains no account-specific ID.
    Add them as repository secrets `TF_STATE_ACCESS_KEY_ID` and
-   `TF_STATE_SECRET_ACCESS_KEY` in both `mimifuwa.cc` and
-   `mimifuwa.cc-content`.
+   `TF_STATE_SECRET_ACCESS_KEY` in both `contour` and
+   `anima`.
 5. Ensure the site's repository variables (`SITE_URL`,
    `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`,
    `CLOUDFLARE_WORKER_NAME`, and `CONTENT_BUCKET`) are present before the first
@@ -102,17 +102,17 @@ The Cloudflare provider can manage the custom domain only after the preview
 Worker has been deployed once. Import existing resources when applicable:
 
 ```sh
-tofu import github_repository_environment.preview mimifuwa.cc:preview
+tofu import github_repository_environment.preview contour:preview
 tofu plan
 ```
 
 Import variables only if they already exist in `preview`:
 
 ```sh
-tofu import github_actions_environment_variable.site_url mimifuwa.cc:preview:SITE_URL
-tofu import github_actions_environment_variable.cloudflare_account_id mimifuwa.cc:preview:CLOUDFLARE_ACCOUNT_ID
-tofu import github_actions_environment_variable.cloudflare_worker_name mimifuwa.cc:preview:CLOUDFLARE_WORKER_NAME
-tofu import github_actions_environment_variable.preview_spotify_playlist_id mimifuwa.cc:preview:SPOTIFY_PLAYLIST_ID
+tofu import github_actions_environment_variable.site_url contour:preview:SITE_URL
+tofu import github_actions_environment_variable.cloudflare_account_id contour:preview:CLOUDFLARE_ACCOUNT_ID
+tofu import github_actions_environment_variable.cloudflare_worker_name contour:preview:CLOUDFLARE_WORKER_NAME
+tofu import github_actions_environment_variable.preview_spotify_playlist_id contour:preview:SPOTIFY_PLAYLIST_ID
 ```
 
 Repository-level variables do not need importing. Apply only after confirming
@@ -134,14 +134,14 @@ tofu plan
 tofu apply
 ```
 
-Set `CLOUDFLARE_API_TOKEN` as a repository secret in `mimifuwa.cc` without
+Set `CLOUDFLARE_API_TOKEN` as a repository secret in `contour` without
 putting it in Terraform state. This is a separate copy of the token stored in
 1Password for local use; Actions cannot use your desktop 1Password session.
 The preview workflow uses this repository secret while keeping the `preview`
 environment for GitHub deployment tracking:
 
 ```sh
-gh secret set CLOUDFLARE_API_TOKEN --repo mimifuwacc/mimifuwa.cc
+gh secret set CLOUDFLARE_API_TOKEN --repo mimifuwacc/contour
 ```
 
 `gh secret set` prompts for the value securely or reads it from standard input.
@@ -156,26 +156,26 @@ deployment workflows.
 The reusable deploy workflows run in the caller's repository context, so set
 `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET` as GitHub Actions environment
 secrets in both the `preview` and `production` environments in
-`mimifuwa.cc-content`. Keep both credentials out of Terraform variables and
+`anima`. Keep both credentials out of Terraform variables and
 state. Configure them with GitHub CLI's secure prompt:
 
 ```sh
-gh secret set SPOTIFY_CLIENT_ID --env preview --repo mimifuwacc/mimifuwa.cc-content
-gh secret set SPOTIFY_CLIENT_SECRET --env preview --repo mimifuwacc/mimifuwa.cc-content
-gh secret set SPOTIFY_CLIENT_ID --env production --repo mimifuwacc/mimifuwa.cc-content
-gh secret set SPOTIFY_CLIENT_SECRET --env production --repo mimifuwacc/mimifuwa.cc-content
+gh secret set SPOTIFY_CLIENT_ID --env preview --repo mimifuwacc/anima
+gh secret set SPOTIFY_CLIENT_SECRET --env preview --repo mimifuwacc/anima
+gh secret set SPOTIFY_CLIENT_ID --env production --repo mimifuwacc/anima
+gh secret set SPOTIFY_CLIENT_SECRET --env production --repo mimifuwacc/anima
 ```
 
 The `preview.mimifuwa.cc` deployment runs directly from `mimifuwa.cc`. Set the
 same Spotify credentials as secrets in that repository's `preview` environment:
 
 ```sh
-gh secret set SPOTIFY_CLIENT_ID --env preview --repo mimifuwacc/mimifuwa.cc
-gh secret set SPOTIFY_CLIENT_SECRET --env preview --repo mimifuwacc/mimifuwa.cc
+gh secret set SPOTIFY_CLIENT_ID --env preview --repo mimifuwacc/contour
+gh secret set SPOTIFY_CLIENT_SECRET --env preview --repo mimifuwacc/contour
 ```
 
 Terraform sets `SPOTIFY_PLAYLIST_ID` as an environment variable in the site's
-`preview` environment and as a repository variable in `mimifuwa.cc-content`, so
+`preview` environment and as a repository variable in `anima`, so
 the direct preview and reusable content deployment workflows can read it.
 Override the default with `spotify_playlist_id` in Terraform.
 
@@ -184,7 +184,7 @@ Override the default with `spotify_playlist_id` in Terraform.
 `modules/github-environment` is a small Terraform module for creating a GitHub
 Actions environment and its variables. The content repository consumes this
 module and the reusable deployment workflow from the same release tag. The
-release workflow opens an upgrade pull request in `mimifuwa.cc-content` after
+release workflow opens an upgrade pull request in `anima` after
 each stable release.
 
 The root flake provides the full development toolchain used by `mimifuwa.cc`,
@@ -193,7 +193,7 @@ repository can consume that same default shell from a release tag instead of
 maintaining a separate copy of the tool list:
 
 ```sh
-nix develop 'github:mimifuwacc/mimifuwa.cc/vX.Y.Z'
+nix develop 'github:mimifuwacc/contour/vX.Y.Z'
 ```
 
 Replace `vX.Y.Z` with a site release tag. The content repository's flake can
@@ -203,9 +203,9 @@ section of the same 1Password item as `CLOUDFLARE_API_TOKEN` in the content
 repository's local `.env`; keep the GitHub Actions secret configured
 separately for noninteractive deployments.
 
-The release workflow needs a GitHub App installed on `mimifuwa.cc-content`
+The release workflow needs a GitHub App installed on `anima`
 with **Contents: read and write** and **Pull requests: read and write**. Store
 its client ID and private key as the `CONTENT_REPO_APP_CLIENT_ID` and
-`CONTENT_REPO_APP_PRIVATE_KEY` repository secrets in `mimifuwa.cc`. GitHub App
+`CONTENT_REPO_APP_PRIVATE_KEY` repository secrets in `contour`. GitHub App
 creation and installation are not supported by the GitHub Terraform provider;
 the workflow uses the App only to create the cross-repository upgrade PR.

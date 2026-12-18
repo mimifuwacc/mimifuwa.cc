@@ -35,7 +35,7 @@ jobs:
           app-id: ${{ secrets.CONTENT_REPO_APP_CLIENT_ID }}
           private-key: ${{ secrets.CONTENT_REPO_APP_PRIVATE_KEY }}
           owner: mimifuwacc
-          repositories: mimifuwa.cc,mimifuwa.cc-content
+          repositories: mimifuwa.cc,anima
 
       - name: Apply
         env:
