@@ -136,7 +136,16 @@ jobs:
         env:
           PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@mimifuwacc":{"authToken":"${{ secrets.GITHUB_TOKEN }}"}}}'
         run: |
-          pnpm update --lockfile-only @mimifuwacc/contour-cli
+          pnpm add --save-dev @mimifuwacc/contour-cli@latest
+          pnpm remove @mimifuwacc/mimifuwa.cc-cli
+          git grep -Ilz \
+            -e '@mimifuwacc/mimifuwa\.cc-cli' \
+            -e 'mimifuwacc content' \
+            -e 'mimifuwacc web' \
+            | xargs -0 -r sed -i \
+                -e 's|@mimifuwacc/mimifuwa\.cc-cli|@mimifuwacc/contour-cli|g' \
+                -e 's|mimifuwacc content|contour content|g' \
+                -e 's|mimifuwacc web|contour web|g'
 
       - name: Update site release references
         if: steps.release-check.outputs.skip != 'true'
