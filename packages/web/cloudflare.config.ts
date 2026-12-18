@@ -7,7 +7,7 @@ export default defineConfig({
     entrypoint: "src/worker.ts",
     compatibilityDate: "2026-12-17",
     compatibilityFlags: ["fetch_redirect_error"],
-    cache: { enabled: true },
+    cache: { enabled: true, crossVersionCache: false },
     assets: { runWorkerFirst: ["/api/*"] },
     env: {
       ASSETS: bindings.assets(),

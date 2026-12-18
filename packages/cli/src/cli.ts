@@ -550,7 +550,7 @@ async function runPageCommand(
     main: "src/worker.ts",
     compatibility_date: "2026-12-17",
     compatibility_flags: ["fetch_redirect_error"],
-    cache: { enabled: true },
+    cache: { enabled: true, cross_version_cache: false },
     assets: {
       binding: "ASSETS",
       directory: relative(cwd, resolve(env.WEB_OUTPUT_DIR ?? join(cwd, "dist/client")))
