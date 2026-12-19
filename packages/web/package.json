@@ -16,7 +16,7 @@
     "cf": "1.1.0",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "vize": "0.912.0",
+    "vize": "0.915.0",
     "vue": "3.6.0-rc.19"
   },
   "devDependencies": {
