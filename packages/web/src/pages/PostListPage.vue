@@ -8,14 +8,21 @@ const props = defineProps<{ posts: PostSummary[]; hasError: boolean }>();
 const query = ref("");
 const selectedTag = ref("");
 const tags = computed(() => [...new Set(props.posts.flatMap((post) => post.tags ?? []))].sort());
+const searchablePosts = computed(() =>
+  props.posts.map((post) => ({
+    post,
+    searchText: `${post.title} ${post.description ?? ""}`.toLocaleLowerCase(),
+  })),
+);
 const filteredPosts = computed(() => {
   const search = query.value.trim().toLocaleLowerCase();
-  return props.posts.filter((post) => {
-    const matchesText =
-      !search || `${post.title} ${post.description ?? ""}`.toLocaleLowerCase().includes(search);
+  const results: PostSummary[] = [];
+  for (const { post, searchText } of searchablePosts.value) {
+    const matchesText = !search || searchText.includes(search);
     const matchesTag = !selectedTag.value || post.tags?.includes(selectedTag.value);
-    return matchesText && matchesTag;
-  });
+    if (matchesText && matchesTag) results.push(post);
+  }
+  return results;
 });
 </script>
 

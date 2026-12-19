@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://mimifuwa.cc/sitemap.xml

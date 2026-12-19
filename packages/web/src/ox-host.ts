@@ -61,16 +61,12 @@ async function renderDocument(
     manifest: context.assets.clientManifest,
     links: [
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      ...(path === "/"
-        ? [
-            {
-              rel: "alternate",
-              href: "https://mimifuwacc.hatenablog.com/rss",
-              type: "application/rss+xml",
-              title: "ハーフダチョウの会 RSS",
-            },
-          ]
-        : []),
+      {
+        rel: "alternate",
+        href: "/feed.xml",
+        type: "application/rss+xml",
+        title: "mimifuwa.cc RSS",
+      },
       {
         rel: "preload",
         href: "/fonts/noto-sans-mono-latin-wght-normal.woff2",
@@ -121,7 +117,7 @@ const siteHead = (url: string, title: string, description: string, path: string)
 };
 
 const shareTitle = (title: string) =>
-  title === "mimifuwa.cc" ? "mimifuwacc" : `${title} - mimifuwacc`;
+  title === "mimifuwacc" ? "mimifuwacc - mimifuwa.cc" : `${title} - mimifuwacc`;
 
 function articleHead(url: string, title: string, description: string, path: string) {
   const origin =
@@ -181,7 +177,7 @@ const routes: Array<{
       works: fixtures.works.slice(0, 6),
       about: siteContent.about,
     },
-    siteHead(__SITE_ORIGIN__, "mimifuwa.cc", "Web App Developer / ヰ組", "/"),
+    siteHead(__SITE_ORIGIN__, "mimifuwacc", "Web App Developer / ヰ組", "/"),
   ),
   route(
     "/posts/",

@@ -19,6 +19,7 @@ const year = new Date().getFullYear();
           <SiteLink href="/works/">Works</SiteLink>
           <SiteLink href="/onrepeat/">On Repeat</SiteLink>
           <SiteLink href="/links/">Links</SiteLink>
+          <a href="/feed.xml">RSS</a>
         </nav>
         <nav aria-label="Social links" class="social-links">
           <a
