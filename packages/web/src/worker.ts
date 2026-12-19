@@ -24,12 +24,12 @@ export default {
 };
 
 function xml(value: string) {
-  return value.replace(/[&<>\"']/g, (character) => {
+  return value.replace(/[&<>"']/g, (character) => {
     const entities: Record<string, string> = {
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
-      '\"': "&quot;",
+      '"': "&quot;",
       "'": "&apos;",
     };
     return entities[character]!;
